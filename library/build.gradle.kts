@@ -12,5 +12,9 @@ dependencies {
     // api: the stored types' serializers are part of what this module shows.
     api(libs.serialization.json)
     api(libs.coroutines.core)
+    // api: the store's session is made with a client and an account from the kit.
+    api(project(":kit-http"))
+    api(project(":kit-accounts"))
+    implementation(project(":kit-files"))
     testImplementation(libs.coroutines.test)
 }

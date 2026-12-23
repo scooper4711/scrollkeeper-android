@@ -50,6 +50,9 @@ data class Entitlement(
             return if (hasName && ' ' !in extension) extension.lowercase(Locale.ROOT) else ""
         }
 
+    /** Without the customer, and without the path, which can be a signed address: a list of these may be printed. */
+    override fun toString(): String = "Entitlement($packageID, $displayName)"
+
     /** What a check found, taken over. What Paizo leaves out keeps its known value. */
     fun updated(status: FileStatus): Entitlement {
         val dated = copy(dateUpdated = status.dateUpdated ?: dateUpdated)
@@ -69,4 +72,7 @@ data class Entitlement(
 data class LibraryPage(val entitlements: List<Entitlement>, val totalCount: Int, val tokenExpired: Boolean = false)
 
 /** What Paizo currently holds for one edition: when its file last changed and where it is. */
-data class FileStatus(val packageID: String, val dateUpdated: Instant?, val fileName: String, val filePath: String)
+data class FileStatus(val packageID: String, val dateUpdated: Instant?, val fileName: String, val filePath: String) {
+    /** Without the path, which can be a signed address. */
+    override fun toString(): String = "FileStatus($packageID)"
+}
