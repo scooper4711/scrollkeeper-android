@@ -1,5 +1,7 @@
 package io.github.scooper4711.scrollkeeper.library.store
 
+import io.github.scooper4711.scrollkeeper.library.models.GameSystem
+import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 import io.github.scooper4711.tabletopkit.accounts.Credentials
@@ -47,6 +49,26 @@ class LibraryStore(environment: LibraryEnvironment) {
 
     /** Forgets the account and what was fetched with it. The tags, the choices and the books stay. */
     suspend fun signOut(): AccountOutcome = withContext(core.confined) { parts.account.signOut() }
+
+    /** Adds the tag without the spaces around it; an empty one, or one the title has, changes nothing. */
+    fun addTag(tag: String, titleID: String) = act { parts.userData.addTag(tag, titleID) }
+
+    fun removeTag(tag: String, titleID: String) = act { parts.userData.removeTag(tag, titleID) }
+
+    /** Sets the title's type. Choosing the automatic one undoes the user's choice. */
+    fun chooseType(type: ProductLine, titleID: String) = act { parts.userData.chooseType(type, titleID) }
+
+    /** Sets the title's game. Choosing the automatic one undoes the user's choice. */
+    fun chooseGame(game: GameSystem, titleID: String) = act { parts.userData.chooseGame(game, titleID) }
+
+    /** Sets the title's game by its name; one that is in the library already takes that game's spelling. */
+    fun nameGame(name: String, titleID: String) = act { parts.userData.nameGame(name, titleID) }
+
+    /** Sets the files that can't be read aside under another name, and begins empty ones. */
+    fun startOver() = act { parts.userData.startOver() }
+
+    /** The user has read about the files that can't be read. */
+    fun dismissUnreadableNotice() = act { parts.userData.dismissUnreadableNotice() }
 
     fun show(view: LibraryView) = act { core.changeSettings { it.copy(view = view) } }
 

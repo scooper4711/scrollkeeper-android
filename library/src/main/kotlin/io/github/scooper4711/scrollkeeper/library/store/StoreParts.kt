@@ -7,6 +7,7 @@ package io.github.scooper4711.scrollkeeper.library.store
 internal class StoreParts(environment: LibraryEnvironment) {
     val core = StoreCore(environment)
     val artwork = Artwork(core)
+    val userData = UserData(core)
     private val gate = SignInGate(core)
     val sync = LibrarySync(
         core, gate, SyncFollowers(afterPage = ::describeTitles, afterListing = {}, afterCompleteSync = {})
