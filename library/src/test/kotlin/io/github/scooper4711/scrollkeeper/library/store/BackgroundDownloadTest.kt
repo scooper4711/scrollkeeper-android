@@ -81,6 +81,29 @@ class BackgroundDownloadTest {
     }
 
     @Test
+    fun `a download of a library that can't be read can still be taken off the list`() = runTest {
+        val harness = harnessWithQueue()
+        val others = listOf("map", "ap-chapters").map { queued.copy(packageID = it) }
+        harness.stored().updateQueue { DownloadQueue(listOf(queued) + others) }
+        File(harness.data, "catalog.json").writeText("not JSON")
+        harness.runsDownloads = false
+        val store = harness.makeStore()
+        store.start(AskedBy.Background)
+        advanceUntilIdle()
+        assertEquals(3, store.state.value.jobs.size)
+
+        store.cancelDownload(single)
+        advanceUntilIdle()
+        assertEquals(listOf("map", "ap-chapters"), store.state.value.jobs.map { it.packageID })
+        assertEquals(listOf("map", "ap-chapters"), harness.stored().loadQueue().items.map { it.packageID })
+
+        store.cancelAllDownloads()
+        advanceUntilIdle()
+        assertEquals(emptyList(), store.state.value.jobs)
+        assertEquals(emptyList(), harness.stored().loadQueue().items)
+    }
+
+    @Test
     fun `a title that has left a library that was read ends its download`() = runTest {
         val harness = harnessWithQueue()
         harness.stored().updateQueue { DownloadQueue(listOf(queued.copy(packageID = "gone", name = "Gone PDF"))) }
