@@ -69,6 +69,9 @@ class LibraryBrowserTest {
         browser.back()
         assertEquals(DetailsState.NoTitle, browser.details.value)
         assertEquals(Place(), browser.place.value)
+        browser.openTitle(SampleLibrary.MAP)
+        browser.closeTitle()
+        assertEquals(Place(), browser.place.value)
     }
 
     @Test

@@ -105,6 +105,8 @@ class LibraryBrowser(
         actions.checkForUpdates(id)
     }
 
+    fun closeTitle() = move { it.copy(titleID = "") }
+
     fun open(sheet: Sheet) = move { it.copy(sheet = sheet) }
 
     fun closeSheet() = open(Sheet.None)
