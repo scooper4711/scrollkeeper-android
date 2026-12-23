@@ -1,9 +1,11 @@
 package io.github.scooper4711.scrollkeeper.library.stored
 
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
+import io.github.scooper4711.scrollkeeper.library.models.StoredDate
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.query.SortDirection
 import io.github.scooper4711.scrollkeeper.library.query.SortKey
+import java.time.Instant
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -39,7 +41,12 @@ data class LibrarySettings(
     val view: LibraryView = LibraryView.Covers,
     @Serializable(with = StoredSort::class) val sort: LibrarySort = LibrarySort(),
     /** True once the user has read that removing the app removes the books. */
-    val knowsBooksGoWithApp: Boolean = false
+    val knowsBooksGoWithApp: Boolean = false,
+    /**
+     * When Paizo last refused the kept account; null while it hasn't. Until the user signs in anew, work that runs
+     * without the user doesn't send that account again. Only the time: nothing of the account is kept beside it.
+     */
+    @Serializable(with = StoredDate::class) val signInRefused: Instant? = null
 ) {
     fun hasCompletedFullSync(source: LibrarySource): Boolean = source.key in completedFullSync
 

@@ -7,9 +7,12 @@ package io.github.scooper4711.scrollkeeper.library.store
 internal class StoreParts(environment: LibraryEnvironment) {
     val core = StoreCore(environment)
     val artwork = Artwork(core)
-    val account = LibraryAccount(core)
+    private val gate = SignInGate(core)
     val sync = LibrarySync(
-        core, SyncFollowers(afterPage = ::describeTitles, afterListing = {}, afterCompleteSync = {})
+        core, gate, SyncFollowers(afterPage = ::describeTitles, afterListing = {}, afterCompleteSync = {})
+    )
+    val account = LibraryAccount(
+        core, gate, AccountWork(stop = ::stopAccountWork, forget = artwork::forget, listLibrary = sync::startFullSync)
     )
 
     /** Reads the stored library and the kept account, once. */
@@ -35,6 +38,13 @@ internal class StoreParts(environment: LibraryEnvironment) {
         do sync.join() while (core.current.sync.isRunning)
         artwork.join()
         core.awaitSaves()
+    }
+
+    /** Stops everything that talks to Paizo and waits for it, so that no late page or cover lands afterwards. */
+    private suspend fun stopAccountWork() {
+        sync.cancel()
+        artwork.cancel()
+        awaitIdle()
     }
 
     private fun describeTitles() {

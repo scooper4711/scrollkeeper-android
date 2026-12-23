@@ -23,7 +23,11 @@ internal class SyncFollowers(
  * Lists the account's library: all of it, or only what is newer than what is known. One sync runs at a time. Pages
  * join the library as they arrive, and whatever ends the sync, what it brought is kept and saved.
  */
-internal class LibrarySync(private val core: StoreCore, private val followers: SyncFollowers) {
+internal class LibrarySync(
+    private val core: StoreCore,
+    private val gate: SignInGate,
+    private val followers: SyncFollowers
+) {
     private var job: Job? = null
 
     /** Fetches every entitlement. What the store no longer lists is dropped when the sync completes. */
@@ -70,7 +74,8 @@ internal class LibrarySync(private val core: StoreCore, private val followers: S
             var failure = ""
             var isComplete = false
             try {
-                work()
+                // Started by the user: by opening the app, or by asking in it.
+                gate.asking(AskedBy.User) { work() }
                 isComplete = true
             } catch (_: CancellationException) {
                 // Stopped by the user or by a sign-out: no failure to tell.

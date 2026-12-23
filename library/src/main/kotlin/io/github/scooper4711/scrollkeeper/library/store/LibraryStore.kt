@@ -2,6 +2,7 @@ package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
+import io.github.scooper4711.tabletopkit.accounts.Credentials
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +40,13 @@ class LibraryStore(environment: LibraryEnvironment) {
 
     /** Stops the sync that runs. What it fetched so far is kept. */
     fun stopLoading() = act { parts.sync.cancel() }
+
+    /** Checks the account with Paizo and keeps it only when Paizo accepts it. Canceling it leaves all as it was. */
+    suspend fun signIn(email: String, password: String): AccountOutcome =
+        withContext(core.confined) { parts.account.signIn(Credentials(email, password)) }
+
+    /** Forgets the account and what was fetched with it. The tags, the choices and the books stay. */
+    suspend fun signOut(): AccountOutcome = withContext(core.confined) { parts.account.signOut() }
 
     fun show(view: LibraryView) = act { core.changeSettings { it.copy(view = view) } }
 
