@@ -48,7 +48,7 @@ jobs:
           ./gradlew :device:codeLimits :device:createDebugUnitTestCoverageReport :device:lintDebug
           :device:assembleDebug :device:assembleDebugAndroidTest --console=plain
 
-      # Sonar reads the coverage of the modules the build holds to a gate, as JaCoCo's XML; the folders are kept.
+      # Sonar reads the modules' coverage as JaCoCo's XML; the folders are kept.
       - name: Keep the coverage for SonarCloud
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
