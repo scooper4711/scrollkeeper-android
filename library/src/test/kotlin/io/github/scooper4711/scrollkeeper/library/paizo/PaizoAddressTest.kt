@@ -44,7 +44,8 @@ class PaizoAddressTest {
         val foreign = listOf(
             "https://library.example", "https://paizo.com.example", "https://notpaizo.com", "https://example/paizo.com",
             "https://app.paizo.com@library.example", "https://library.example#.paizo.com",
-            "https://user@app.paizo.com", "https://app.paizo.com:8443", "https://library.example?.paizo.com"
+            "https://user@app.paizo.com", "https://app.paizo.com:8443", "https://library.example?.paizo.com",
+            "https://library.example\\.paizo.com"
         )
         for (address in foreign) {
             assertEquals(endpoints.app, endpoints.applying("const appUrl = \"$address\"").app, address)
