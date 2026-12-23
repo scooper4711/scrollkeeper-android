@@ -3,6 +3,7 @@ package io.github.scooper4711.scrollkeeper.library.paizo
 import io.github.scooper4711.scrollkeeper.library.text.TextPattern
 import java.net.URI
 import java.net.URISyntaxException
+import java.util.Locale
 
 /** Where Paizo's store and library app live. */
 data class PaizoEndpoints(
@@ -11,9 +12,12 @@ data class PaizoEndpoints(
     /** Identifies the library app when asking the store for a customer token. */
     val appID: String
 ) {
-    /** The store's library page publishes the app address and id; use them when present. */
+    /**
+     * The store's library page publishes the app address and id; use them when present. Every library request puts the
+     * customer's token in that address, so one outside paizo.com is not taken: the known one stays.
+     */
     fun applying(libraryPageHTML: String): PaizoEndpoints = copy(
-        app = appURLPattern.captures(libraryPageHTML).lastOrNull()?.takeIf(::isWebAddress) ?: app,
+        app = appURLPattern.captures(libraryPageHTML).lastOrNull()?.takeIf(::isPaizoAddress) ?: app,
         appID = appIDPattern.captures(libraryPageHTML).lastOrNull() ?: appID
     )
 
@@ -39,10 +43,15 @@ data class PaizoEndpoints(
         private val appURLPattern = TextPattern("const\\s+appUrl\\s*=\\s*\"(https://[^\"]+)\"")
         private val appIDPattern = TextPattern("const\\s+appId\\s*=\\s*\"([A-Za-z0-9]+)\"")
 
-        private fun isWebAddress(address: String): Boolean = try {
-            URI(address).host != null
+        /** The host stands alone: no user name before it that looks like one, and no port. */
+        private fun isPaizoAddress(address: String): Boolean = try {
+            val site = URI(address)
+            val host = site.host.orEmpty().lowercase(Locale.ROOT)
+            site.authority.equals(host, ignoreCase = true) && (host == PAIZO || host.endsWith(".$PAIZO"))
         } catch (_: URISyntaxException) {
             false
         }
+
+        private const val PAIZO = "paizo.com"
     }
 }

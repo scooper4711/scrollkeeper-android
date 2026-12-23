@@ -76,11 +76,11 @@ class PaizoSessionTest {
     fun `sign-in adopts the endpoints published by the library page`() = runTest {
         paizo.installSignIn()
         paizo.on(
-            "https://store.paizo.com/library/", """const appUrl = "https://library.example"; const appId = "abc123";"""
+            "https://store.paizo.com/library/", """const appUrl = "https://new.paizo.com"; const appId = "abc123";"""
         )
         val session = makeSession()
         session.signIn(ACCOUNT)
-        assertEquals(PaizoEndpoints("https://store.paizo.com", "https://library.example", "abc123"),
+        assertEquals(PaizoEndpoints("https://store.paizo.com", "https://new.paizo.com", "abc123"),
             session.currentEndpoints())
     }
 
