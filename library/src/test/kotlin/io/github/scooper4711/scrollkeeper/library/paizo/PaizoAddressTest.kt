@@ -26,13 +26,29 @@ class PaizoAddressTest {
     }
 
     @Test
-    fun `only a readable https address replaces the app's`() {
-        listOf("", "const appUrl = \"http://app.example\"", "const appUrl = \"https://not an address\"").forEach {
+    fun `only a readable https address of Paizo's replaces the app's`() {
+        listOf("", "const appUrl = \"http://app2.paizo.com\"", "const appUrl = \"https://not an address\"").forEach {
             assertEquals(endpoints, endpoints.applying(it), it)
         }
-        val page = "const  appUrl=\"https://one.example\"; const appId = \"id1\"; " +
-            "const appUrl = \"https://two.example\""
-        assertEquals(endpoints.copy(app = "https://one.example", appID = "id1"), endpoints.applying(page))
+        val page = "const  appUrl=\"https://one.paizo.com\"; const appId = \"id1\"; " +
+            "const appUrl = \"https://two.paizo.com\""
+        assertEquals(endpoints.copy(app = "https://one.paizo.com", appID = "id1"), endpoints.applying(page))
+        for (own in listOf("https://paizo.com", "https://Library.Paizo.com/path")) {
+            assertEquals(own, endpoints.applying("const appUrl = \"$own\"").app)
+        }
+    }
+
+    /** The customer's token goes into every address of the app's, so a page can't send it to somebody else. */
+    @Test
+    fun `an address outside Paizo's is never taken`() {
+        val foreign = listOf(
+            "https://library.example", "https://paizo.com.example", "https://notpaizo.com", "https://example/paizo.com",
+            "https://app.paizo.com@library.example", "https://library.example#.paizo.com",
+            "https://user@app.paizo.com", "https://app.paizo.com:8443", "https://library.example?.paizo.com"
+        )
+        for (address in foreign) {
+            assertEquals(endpoints.app, endpoints.applying("const appUrl = \"$address\"").app, address)
+        }
     }
 
     @Test
