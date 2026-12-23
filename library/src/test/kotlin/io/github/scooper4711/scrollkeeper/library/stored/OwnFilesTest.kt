@@ -48,6 +48,16 @@ class OwnFilesTest {
     }
 
     @Test
+    fun `settings from before the notice and the refusal were kept are read as they were`() {
+        write(
+            "settings.json",
+            """{"version":1,"completedFullSync":["paizo"],"metadataVersion":4,"view":"list",
+                "sort":{"key":"added","direction":"descending"}}"""
+        )
+        assertEquals(settings, LibraryRepository(folder).loadSettings())
+    }
+
+    @Test
     fun `downloads are stored as planned`() {
         val records = DownloadRecords(
             mapOf(

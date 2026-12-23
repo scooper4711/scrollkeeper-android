@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Where the demo library is kept, and how long its downloads take. */
@@ -47,6 +49,9 @@ class LibrarySession(private val environment: LibraryEnvironment, private val de
     private val merged = MutableStateFlow(own.state.value)
     private var demoRuns: Job? = null
 
+    /** One coming or going of the demo at a time: leaving takes a moment, and a new demo uses the same folder. */
+    private val turn = Mutex()
+
     /** The library that is shown, to act on. */
     val store: StateFlow<LibraryStore> = shown.asStateFlow()
 
@@ -63,31 +68,35 @@ class LibrarySession(private val environment: LibraryEnvironment, private val de
 
     /** Starts the user's own library, and removes what a demo left that the app's end cut short. */
     suspend fun start(by: AskedBy) {
-        withContext(confined) { if (!shown.value.isDemo) removeDemoFolder() }
+        withContext(confined) { turn.withLock { if (!shown.value.isDemo) removeDemoFolder() } }
         own.start(by)
     }
 
     /** Shows the demo library in place of the signed-out one. Nothing happens while an account is signed in. */
     fun startDemo() {
-        scope.launch {
-            if (shown.value.isDemo || own.state.value.isSignedIn) return@launch
-            removeDemoFolder()
-            val runs = SupervisorJob().also { demoRuns = it }
-            val store = LibraryStore(demoEnvironment(runs))
-            shown.value = store
-            store.start(AskedBy.User)
-        }
+        scope.launch { turn.withLock { showDemo() } }
     }
 
     /** Leaves the demo library, removing its data and nothing else, and shows the user's own library again. */
     fun leaveDemo() {
-        scope.launch {
-            val store = shown.value.takeIf { it.isDemo } ?: return@launch
-            shown.value = own
-            demoRuns?.cancelAndJoin()
-            store.close()
-            removeDemoFolder()
-        }
+        scope.launch { turn.withLock { showOwn() } }
+    }
+
+    private suspend fun showDemo() {
+        if (shown.value.isDemo || own.state.value.isSignedIn) return
+        removeDemoFolder()
+        val runs = SupervisorJob().also { demoRuns = it }
+        val store = LibraryStore(demoEnvironment(runs))
+        shown.value = store
+        store.start(AskedBy.User)
+    }
+
+    private suspend fun showOwn() {
+        val store = shown.value.takeIf { it.isDemo } ?: return
+        shown.value = own
+        demoRuns?.cancelAndJoin()
+        store.close()
+        removeDemoFolder()
     }
 
     private suspend fun removeDemoFolder() = withContext(environment.dispatcher) { demo.directory.deleteRecursively() }
