@@ -120,6 +120,24 @@ class LibrarySessionTest {
     }
 
     @Test
+    fun `a demo started while the one before is still leaving keeps its files`() = runTest {
+        val (session, _) = demo()
+        session.store.value.addTag("Tried", "DEMO1003E")
+        advanceUntilIdle()
+        session.store.value.download(rulebook)
+        advanceTimeBy(2.seconds)
+
+        session.leaveDemo()
+        session.startDemo()
+        advanceUntilIdle()
+
+        assertTrue(session.state.value.isDemo)
+        assertEquals(22, session.state.value.titles.size)
+        assertEquals(emptyList(), checkNotNull(session.state.value.title("DEMO1003E")).tags)
+        assertTrue(File(demoFolder, "Library/catalog.json").exists())
+    }
+
+    @Test
     fun `leaving the demo deletes its folder and nothing else, even in the middle of a download`() = runTest {
         val (session, harness) = demo()
         val mine = File(harness.data, "userdata.json").apply { writeText("""{"PZO1E":["Mine"]}""") }
