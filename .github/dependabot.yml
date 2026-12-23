@@ -1,0 +1,51 @@
+version: 2
+# The Tableside Toolkit repos stagger their days. This one's CI runs on GitHub's Linux runners, so any day would do.
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: friday
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      gradle-minor-patch:
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - "*"
+      # Security updates aren't taken by the version-update groups above; group them too.
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+  # tabletop-kit-android, the `kit` submodule: its catalog entries are this repository's to keep in step.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+      day: friday
+    commit-message:
+      prefix: chore
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: friday
+    commit-message:
+      prefix: chore(ci)
+    groups:
+      actions-minor-patch:
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - "*"
+      # Security updates aren't taken by the version-update groups above; group them too.
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"

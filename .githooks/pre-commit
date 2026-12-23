@@ -1,0 +1,5 @@
+#!/bin/sh
+# The code limits before a commit with Kotlin in it: the Swift repos' SwiftLint limits, through detekt and a
+# file-length check. Opt in with `make hooks`; CI runs the same check on every pull request.
+git diff --cached --name-only --diff-filter=ACMR | grep -qE '\.kts?$' || exit 0
+exec make limits
