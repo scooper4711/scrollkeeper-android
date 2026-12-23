@@ -41,7 +41,7 @@ class OwnFilesTest {
         LibraryRepository(folder).updateSettings { settings }
         assertSameJson(
             """{"version":1,"completedFullSync":["paizo"],"metadataVersion":4,"view":"list",
-                "sort":{"key":"added","direction":"descending"}}""",
+                "sort":{"key":"added","direction":"descending"},"knowsBooksGoWithApp":false}""",
             text("settings.json")
         )
         assertEquals(settings, LibraryRepository(folder).loadSettings())

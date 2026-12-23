@@ -37,7 +37,9 @@ data class LibrarySettings(
     /** The `ProductMetadata.SCHEMA_VERSION` the stored metadata was fetched with; 0 before the first. */
     val metadataVersion: Int = 0,
     val view: LibraryView = LibraryView.Covers,
-    @Serializable(with = StoredSort::class) val sort: LibrarySort = LibrarySort()
+    @Serializable(with = StoredSort::class) val sort: LibrarySort = LibrarySort(),
+    /** True once the user has read that removing the app removes the books. */
+    val knowsBooksGoWithApp: Boolean = false
 ) {
     fun hasCompletedFullSync(source: LibrarySource): Boolean = source.key in completedFullSync
 
