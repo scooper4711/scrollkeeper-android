@@ -198,6 +198,8 @@ class DetailsStateTest {
         assertEquals(AccountsState(), AccountsState.of(LibraryState()))
         val signedIn = AccountsState("Signed in as", "player@example.com", isSignedIn = true)
         assertEquals(signedIn, AccountsState.of(SampleLibrary.library()))
+        val demo = AccountsState.of(SampleLibrary.library().copy(isDemo = true))
+        assertTrue(demo.isDemo && !demo.isSignedIn && demo.email.isEmpty(), "the demo's account is nobody's")
         assertEquals("Never", SettingsState.of(LibraryState(), SampleLibrary.formats).lastUpdateCheck)
         val checked = LibraryState(lastUpdateCheck = Instant.parse("2026-04-05T20:00:00Z"))
         assertTrue(SettingsState.of(checked, SampleLibrary.formats).lastUpdateCheck.startsWith("Apr 5, 2026"))

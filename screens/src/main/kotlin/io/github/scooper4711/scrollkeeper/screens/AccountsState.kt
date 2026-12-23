@@ -10,10 +10,18 @@ data class AccountsState(
     val status: String = "Not signed in",
     /** The account's email address; empty while signed out. */
     val email: String = "",
-    val isSignedIn: Boolean = false
+    val isSignedIn: Boolean = false,
+    /**
+     * True in the demo library, whose account is made up. The page then offers no sign-in: the demo takes any
+     * password, and a real one typed there would look accepted.
+     */
+    val isDemo: Boolean = false
 ) {
     companion object {
-        internal fun of(library: LibraryState): AccountsState = when (val account = library.account) {
+        internal fun of(library: LibraryState): AccountsState =
+            if (library.isDemo) AccountsState(status = "", isDemo = true) else of(library.account)
+
+        private fun of(account: AccountState): AccountsState = when (account) {
             AccountState.SignedOut -> AccountsState()
             is AccountState.SignedIn -> AccountsState("Signed in as", account.email, isSignedIn = true)
         }

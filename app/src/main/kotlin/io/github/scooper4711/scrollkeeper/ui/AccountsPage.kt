@@ -1,5 +1,6 @@
 package io.github.scooper4711.scrollkeeper.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -16,7 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.dp
 import io.github.scooper4711.scrollkeeper.R
+import io.github.scooper4711.scrollkeeper.screens.AccountsState
 import io.github.scooper4711.scrollkeeper.screens.LibraryBrowser
 import io.github.scooper4711.scrollkeeper.screens.Page
 
@@ -24,11 +27,25 @@ import io.github.scooper4711.scrollkeeper.screens.Page
 @Composable
 internal fun AccountsPage(browser: LibraryBrowser) {
     val account by browser.accounts.collectAsStateWithLifecycle()
+    CoveringPage(stringResource(R.string.accounts), browser::back) {
+        Heading(stringResource(R.string.paizo_library_account))
+        if (account.isDemo) DemoAccount(browser::leaveDemo) else PaizoAccount(account, browser)
+    }
+}
+
+/** The demo has no account to sign in to or out of: the way to one's own is out of the demo. */
+@Composable
+private fun DemoAccount(onLeave: () -> Unit) {
+    Text(stringResource(R.string.demo_account))
+    Button(onClick = onLeave) { Text(stringResource(R.string.leave_demo)) }
+}
+
+@Composable
+private fun PaizoAccount(account: AccountsState, browser: LibraryBrowser) {
     val problem by browser.signOutProblem.collectAsStateWithLifecycle()
     var asksSignOut by rememberSaveable { mutableStateOf(false) }
     val signIn = { browser.open(Page.SignIn) }
-    CoveringPage(stringResource(R.string.accounts), browser::back) {
-        Heading(stringResource(R.string.paizo_library_account))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(account.status)
             if (account.email.isNotEmpty()) Text(account.email, color = MaterialTheme.colorScheme.onSurfaceVariant)
