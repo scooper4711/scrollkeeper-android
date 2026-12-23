@@ -1,5 +1,5 @@
-// What the downloads need of the device: the file fetcher on OkHttp. The rules are in `:library`; this module only
-// carries them out.
+// What the downloads need of the device: the file fetcher on OkHttp, and the background job that keeps a run going
+// with the screen off. The rules are in `:library`; this module only carries them out.
 plugins {
     alias(libs.plugins.android.library)
     id("tabletopkit.code-limits")
@@ -46,6 +46,7 @@ android {
 dependencies {
     api(project(":library"))
     implementation(libs.okhttp)
+    implementation(libs.work.runtime)
 
     testImplementation(kotlin("test-junit5"))
     testImplementation(libs.coroutines.test)
