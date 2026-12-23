@@ -1,8 +1,8 @@
 package io.github.scooper4711.scrollkeeper.library.models
 
 import io.github.scooper4711.scrollkeeper.library.text.TextPattern
+import io.github.scooper4711.scrollkeeper.library.text.lowercased
 import java.time.Instant
-import java.util.Locale
 
 enum class EditionKind(val label: String) {
     SingleFile("Single File"),
@@ -66,7 +66,7 @@ data class LibraryTitle(
             title, sku, classification.series, metadata.author, metadata.summary,
             classification.productLine.label, classification.gameSystem.label
         ) + editions.map { it.entitlement.displayName } + tags
-        parts.joinToString(" ").lowercase(Locale.ROOT)
+        parts.joinToString(" ").lowercased()
     }
 
     /** The title in a form that sorts naturally with plain string comparison: `#2` before `#10`. */
@@ -81,11 +81,12 @@ data class LibraryTitle(
         get() = editions.firstNotNullOfOrNull { it.entitlement.productImageURLs.firstOrNull() }.orEmpty()
 
     companion object {
-        private val digits = Regex("[0-9]+")
+        // A digit with a combining mark is another character, and isn't padded.
+        private val digits = Regex("(?:[0-9](?![\\p{M}\\u200C\\u200D]))+")
         private const val DIGITS_SORTED = 6
 
         /** Lowercases and pads every run of digits to six places. */
         fun naturalSortKey(text: String): String =
-            digits.replace(text.lowercase(Locale.ROOT)) { it.value.padStart(DIGITS_SORTED, '0') }
+            digits.replace(text.lowercased()) { it.value.padStart(DIGITS_SORTED, '0') }
     }
 }

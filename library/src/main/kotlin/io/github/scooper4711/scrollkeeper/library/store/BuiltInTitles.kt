@@ -2,7 +2,7 @@ package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.models.Entitlement
 import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
-import io.github.scooper4711.scrollkeeper.library.stored.CatalogSnapshot
+import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 
 /** A title every library offers: its download and what the store would say about it. */
 data class BuiltInTitle(val entitlement: Entitlement, val metadata: ProductMetadata)

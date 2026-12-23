@@ -6,6 +6,8 @@ import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.text.FileNameSanitizer
 import io.github.scooper4711.scrollkeeper.library.text.TextOrder
 import io.github.scooper4711.scrollkeeper.library.text.TextPattern
+import io.github.scooper4711.scrollkeeper.library.text.characterCount
+import io.github.scooper4711.scrollkeeper.library.text.firstCharacters
 import java.io.File
 
 /**
@@ -16,14 +18,11 @@ internal object BookNames {
     private const val SHORT_ID = 8
 
     /**
-     * A word's edges, spelled out: `\b` sees a word end before an accented letter on some versions of Java, and
-     * not on Android or in the Swift.
+     * Android's file systems take names of 255 bytes, and 120 characters of Japanese are 360. The rest is room for
+     * what is added while a book is downloaded and unpacked.
      */
-    private const val WORD_START = "(?<![\\p{L}\\p{M}\\p{N}_])"
-    private const val WORD_END = "(?![\\p{L}\\p{M}\\p{N}_])"
-    private val extraFile = TextPattern(
-        "${WORD_START}maps?$WORD_END|poster|handouts?|${WORD_START}pawns?$WORD_END|${WORD_START}tokens?$WORD_END"
-    )
+    private const val MAXIMUM_BYTES = 200
+    private val extraFile = TextPattern("""\bmaps?\b|poster|handouts?|\bpawns?\b|\btokens?\b""")
 
     /** The order of an archive's files: the book before what comes with it, "2" before "10". */
     val readingOrder: Comparator<File> = compareBy<File> { isExtra(it) }.thenBy(TextOrder) { it.path }
@@ -36,19 +35,19 @@ internal object BookNames {
 
     /** The file name offered when the user is asked where to save an edition. */
     fun suggestedFileName(edition: Edition, title: LibraryTitle): String =
-        named(edition, namesakeEnding(edition, title)) + extension(edition)
+        named(edition, namesakeEnding(edition, title), extension(edition))
 
     /**
      * The paths for `edition`, the preferred one first. The others, with more of its identifier, are for when another
      * book already has that one, as when two titles differ only in a character a file name can't have.
      */
     fun paths(edition: Edition, title: LibraryTitle): List<String> {
-        val folder = FileNameSanitizer.sanitize(title.title)
+        val folder = shortened(title.title, "", "")
         val endings = listOf(
             namesakeEnding(edition, title), ending(edition.id.take(SHORT_ID)), ending(edition.id)
         )
         val extension = if (edition.isUnpackedArchive) "" else extension(edition)
-        return endings.map { folder + "/" + named(edition, it) + extension }.distinct()
+        return endings.map { folder + "/" + named(edition, it, extension) }.distinct()
     }
 
     fun extension(edition: Edition): String =
@@ -73,9 +72,18 @@ internal object BookNames {
 
     private fun ending(text: String): String = " (${FileNameSanitizer.sanitize(text)})"
 
-    /** A long name is shortened before its ending, which would otherwise be cut off and tell nothing apart. */
-    private fun named(edition: Edition, ending: String): String {
-        val limit = FileNameSanitizer.MAXIMUM_LENGTH - ending.length
-        return FileNameSanitizer.sanitize(edition.entitlement.displayName, limit) + ending
+    private fun named(edition: Edition, ending: String, extension: String): String =
+        shortened(edition.entitlement.displayName, ending, extension) + ending + extension
+
+    /**
+     * `name` as a file name that leaves room for what follows it. A long one is cut before its ending, which would
+     * otherwise be lost and tell nothing apart, and at the edge of a character.
+     */
+    private fun shortened(name: String, ending: String, extension: String): String {
+        val whole = FileNameSanitizer.sanitize(name)
+        val bytes = MAXIMUM_BYTES - (ending + extension).toByteArray().size
+        val characters = minOf(whole.characterCount(), FileNameSanitizer.MAXIMUM_LENGTH - ending.length)
+        return (characters downTo 1).asSequence().map(whole::firstCharacters)
+            .firstOrNull { it.toByteArray().size <= bytes }.orEmpty()
     }
 }

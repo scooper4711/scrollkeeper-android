@@ -1,7 +1,7 @@
 package io.github.scooper4711.scrollkeeper.library.store
 
-import io.github.scooper4711.scrollkeeper.library.models.Samples
-import io.github.scooper4711.scrollkeeper.library.stored.CatalogSnapshot
+import io.github.scooper4711.scrollkeeper.library.Fixtures
+import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -9,12 +9,12 @@ import kotlin.test.assertTrue
 
 /** Ported from the Swift's `BuiltInTitleTests`, as far as they are about the snapshot. */
 class BuiltInTitlesTest {
-    private val book = Samples.entitlement("Book PDF", sku = "PZO1E")
+    private val book = Fixtures.entitlement("Book PDF", sku = "PZO1E")
     private val supplement = BuiltInTitles.webSupplement
 
     @Test
     fun joinsTheLibraryWithItsOwnMetadata() {
-        val stored = CatalogSnapshot(listOf(book), mapOf("PZO1E" to Samples.metadata("PZO1E")))
+        val stored = CatalogSnapshot(listOf(book), mapOf("PZO1E" to Fixtures.metadata("PZO1E")))
         val shown = stored.adding(BuiltInTitles.all)
 
         assertEquals(listOf(book) + BuiltInTitles.all.map { it.entitlement }, shown.entitlements)
@@ -26,7 +26,7 @@ class BuiltInTitlesTest {
 
     @Test
     fun metadataThatIsStoredStays() {
-        val stored = Samples.metadata(BuiltInTitles.WEB_SUPPLEMENT_SKU)
+        val stored = Fixtures.metadata(BuiltInTitles.WEB_SUPPLEMENT_SKU)
         val shown = CatalogSnapshot(listOf(book), mapOf(stored.sku to stored)).adding(BuiltInTitles.all)
         assertEquals(stored, shown.metadata[stored.sku])
     }

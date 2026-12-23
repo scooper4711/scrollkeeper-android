@@ -1,5 +1,6 @@
 package io.github.scooper4711.scrollkeeper.library.query
 
+import io.github.scooper4711.scrollkeeper.library.Fixtures
 import io.github.scooper4711.scrollkeeper.library.models.Classification
 import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
@@ -16,11 +17,11 @@ class LibrarySortTest {
         author: String = "",
         added: Long? = null
     ): LibraryTitle {
-        val entitlement = Samples.entitlement(name, sku = name)
+        val entitlement = Fixtures.entitlement(name, sku = name)
             .copy(dateGranted = added?.let(Instant::ofEpochSecond))
         return Samples.title(name, entitlement).copy(
             automaticClassification = classification,
-            metadata = Samples.metadata(name).copy(author = author, pageCount = name.length),
+            metadata = Fixtures.metadata(name).copy(author = author, pageCount = name.length),
             tags = listOf("Tag $name")
         )
     }

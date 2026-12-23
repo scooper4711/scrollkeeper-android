@@ -1,9 +1,10 @@
 package io.github.scooper4711.scrollkeeper.library.stored
 
+import io.github.scooper4711.scrollkeeper.library.Fixtures
 import io.github.scooper4711.scrollkeeper.library.checks.UpdateCheckLog
 import io.github.scooper4711.scrollkeeper.library.models.ClassificationChoice
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
-import io.github.scooper4711.scrollkeeper.library.models.Samples
+import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import java.io.File
 import java.time.Instant
 import kotlin.concurrent.thread
@@ -19,13 +20,13 @@ class LibraryRepositoryTest {
 
     private val folder by lazy { File(temporary, "data") }
     private val repository by lazy { LibraryRepository(folder) }
-    private val book = Samples.entitlement("Book PDF", sku = "PZO1E")
+    private val book = Fixtures.entitlement("Book PDF", sku = "PZO1E")
         .copy(dateGranted = Instant.ofEpochSecond(1_700_000_000))
 
     @Test
     fun storesAndLoadsEveryPartOfTheCatalog() {
         repository.saveEntitlements(listOf(book))
-        repository.saveMetadata(mapOf("PZO1E" to Samples.metadata("PZO1E")))
+        repository.saveMetadata(mapOf("PZO1E" to Fixtures.metadata("PZO1E")))
         repository.saveTags(mapOf("PZO1E" to listOf("Played")))
 
         val reloaded = LibraryRepository(folder).load()
@@ -57,7 +58,7 @@ class LibraryRepositoryTest {
         val restored = LibraryRepository(folder)
         assertTrue(restored.load().entitlements.isEmpty())
         restored.saveEntitlements(listOf(book))
-        restored.saveMetadata(mapOf("PZO1E" to Samples.metadata("PZO1E")))
+        restored.saveMetadata(mapOf("PZO1E" to Fixtures.metadata("PZO1E")))
 
         val synced = LibraryRepository(folder).load()
         assertEquals(listOf(book), synced.entitlements)

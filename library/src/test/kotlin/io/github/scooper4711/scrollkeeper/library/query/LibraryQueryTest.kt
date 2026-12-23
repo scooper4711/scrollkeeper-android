@@ -1,43 +1,30 @@
 package io.github.scooper4711.scrollkeeper.library.query
 
-import io.github.scooper4711.scrollkeeper.library.models.Classification
+import io.github.scooper4711.scrollkeeper.library.Fixtures
 import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
-import io.github.scooper4711.scrollkeeper.library.models.Samples
+import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
+import io.github.scooper4711.scrollkeeper.library.rules.EntitlementGrouper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Ported from the Swift's `LibraryQueryTests`, with the titles as its grouper makes them. */
+/** Ported from the Swift's `LibraryQueryTests`. */
 class LibraryQueryTest {
-    private val bounty = Samples.title(
-        "Pathfinder Bounty #7: Cleanup Duty", Samples.entitlement("Pathfinder Bounty #7: Cleanup Duty", BOUNTY)
-    ).copy(
-        automaticClassification = Classification(
-            GameSystem.pathfinder2, ProductLine.Bounty, number = 7, levelRange = 1..4, formats = listOf("PDF")
-        ),
-        metadata = Samples.metadata(BOUNTY, "For 1st- to 4th-level heroes."),
-        tags = listOf("Played")
-    )
-    private val map = Samples.title(
-        "Starfinder Flip-Mat: Cantina", Samples.entitlement("Starfinder Flip-Mat: Cantina PDF", MAP, "map.zip")
-    ).copy(
-        automaticClassification = Classification(
-            GameSystem.starfinder1, ProductLine.Maps, formats = listOf("ZIP")
-        ),
-        tags = listOf("Played", "Table 10")
-    )
-    private val novel = Samples.title(
-        "Pathfinder Tales: Nightglass", Samples.entitlement("Pathfinder Tales: Nightglass ePub", NOVEL, "n.epub")
-    ).copy(
-        automaticClassification = Classification(
-            GameSystem.pathfinder1, ProductLine.Fiction, formats = listOf("EPUB")
+    private val titles = EntitlementGrouper.makeTitles(
+        CatalogSnapshot(
+            entitlements = listOf(
+                Fixtures.entitlement("Pathfinder Bounty #7: Cleanup Duty", BOUNTY),
+                Fixtures.entitlement("Starfinder Flip-Mat: Cantina PDF", MAP, "map.zip"),
+                Fixtures.entitlement("Pathfinder Tales: Nightglass ePub", NOVEL, "n.epub")
+            ),
+            metadata = mapOf(BOUNTY to Fixtures.metadata(BOUNTY, summary = "For 1st- to 4th-level heroes.")),
+            tags = mapOf(BOUNTY to listOf("Played"), MAP to listOf("Played", "Table 10"))
         )
     )
-    private val titles = listOf(bounty, map, novel)
 
     private fun found(
         query: LibraryQuery,

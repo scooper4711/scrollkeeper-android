@@ -1,5 +1,6 @@
 package io.github.scooper4711.scrollkeeper.library.books
 
+import io.github.scooper4711.scrollkeeper.library.Fixtures
 import io.github.scooper4711.scrollkeeper.library.models.Edition
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
@@ -27,14 +28,14 @@ class FileBookShelfTest {
 
     private val core = Samples.title(
         "Core: Rules",
-        Samples.entitlement("Core: Rules PDF - Single File", "PZO1E"),
-        Samples.entitlement("Core: Rules PDF - File per Chapter", "PZO1E", "x.zip")
+        Fixtures.entitlement("Core: Rules PDF - Single File", "PZO1E"),
+        Fixtures.entitlement("Core: Rules PDF - File per Chapter", "PZO1E", "x.zip")
     )
     private val book: Edition = core.editions[0]
     private val chapters: Edition = core.editions[1]
 
     private fun scenario(vararg packageIDs: String, name: String = "Scenario #2-00"): LibraryTitle {
-        val entitlements = packageIDs.map { Samples.entitlement(name, "S").copy(packageID = it) }
+        val entitlements = packageIDs.map { Fixtures.entitlement(name, "S").copy(packageID = it) }
         return Samples.title(name, *entitlements.toTypedArray())
     }
 
@@ -97,7 +98,7 @@ class FileBookShelfTest {
     @Test
     fun otherZipsKeepTheirName() {
         val title = Samples.title(
-            "Community Use Package: Runes", Samples.entitlement("Community Use Package: Runes", "C", "runes.zip")
+            "Community Use Package: Runes", Fixtures.entitlement("Community Use Package: Runes", "C", "runes.zip")
         )
         val edition = title.editions[0]
         assertTrue(edition.isSavedElsewhere)
@@ -120,9 +121,49 @@ class FileBookShelfTest {
         assertTrue(names.all { it.length <= 120 })
     }
 
+    /** Android's file systems take 255 bytes, and a Japanese character is three. */
+    @Test
+    fun `a long Japanese name fits the file system and keeps its extension and what tells editions apart`() {
+        val name = "\u5192\u967A\u306E\u66F8".repeat(30)
+        val title = scenario("aaaaaaaa-1111", "bbbbbbbb-2222", name = name)
+        val places = title.editions.map { shelf.placeFor(it, title) }
+        assertTrue(places[0].file.name.endsWith(" (aaaaaaaa).pdf") && places[1].file.name.endsWith(" (bbbbbbbb).pdf"))
+        for (file in places.flatMap { listOf(it.file, it.file.parentFile) }) {
+            assertTrue(file.name.toByteArray().size in 190..200, file.name)
+            assertTrue(name.startsWith(file.name.substringBefore(" (")))
+        }
+        write(places[0].partial)
+        assertTrue(places[0].partial.isFile)
+    }
+
+    @Test
+    fun `books that differ only at the end of a long name get distinct files`() {
+        for (start in listOf("\u66F8".repeat(100), "Long ".repeat(40))) {
+            val titles = listOf("1", "2").map { end ->
+                Samples.title(start + end, Fixtures.entitlement(start + end, "S").copy(packageID = "$end-$start"))
+            }
+            val editions = Samples.title(
+                "Both", *listOf("A", "B").map { end ->
+                    Fixtures.entitlement(start + end, "S").copy(packageID = "$end-$start")
+                }.toTypedArray()
+            )
+            val paths = titles.map { shelf.placeFor(it.editions[0], it) } +
+                editions.editions.map { shelf.placeFor(it, editions) }
+            assertEquals(4, paths.map { it.path }.toSet().size)
+            assertTrue(paths.all { it.file.name.toByteArray().size <= 200 && it.path.endsWith(".pdf") })
+        }
+    }
+
+    /** The Swift's length, 120 without the extension, wherever that fits. */
+    @Test
+    fun `a long name in plain letters is as long as in the Apple app`() {
+        val title = scenario("a", name = "x".repeat(130))
+        assertEquals("x".repeat(120) + ".pdf", shelf.placeFor(title.editions[0], title).file.name)
+    }
+
     @Test
     fun `a copy from another store carries its store's name`() {
-        val paizo = Samples.entitlement("Player Core", "S")
+        val paizo = Fixtures.entitlement("Player Core", "S")
         val other = paizo.copy(packageID = "dtrpg-10000001", source = LibrarySource.DriveThruRPG)
         val both = Samples.title("Player Core", paizo, other)
         assertEquals("Player Core/Player Core.pdf", shelf.placeFor(both.editions[0], both).path)
@@ -134,7 +175,7 @@ class FileBookShelfTest {
 
     @Test
     fun fileWithoutExtensionHasNoDot() {
-        val title = Samples.title("Odd", Samples.entitlement("Odd Package", "S", "README"))
+        val title = Samples.title("Odd", Fixtures.entitlement("Odd Package", "S", "README"))
         assertEquals("Odd Package", shelf.placeFor(title.editions[0], title).file.name)
     }
 
@@ -157,7 +198,7 @@ class FileBookShelfTest {
     @Test
     fun `two titles never share a file`() {
         fun title(name: String, id: String) =
-            Samples.title(name, Samples.entitlement(name, id).copy(packageID = id))
+            Samples.title(name, Fixtures.entitlement(name, id).copy(packageID = id))
         val (first, second) = title("Is it: A", "cccccccc-1") to title("Is it? A", "cccccccc-2")
         val third = title("Is it* A", "cccccccc-3")
         download(first.editions[0], first)
@@ -184,7 +225,7 @@ class FileBookShelfTest {
     @Test
     fun downloadIsOutOfDateWhenPaizoUpdatedTheFileLater() {
         fun updated(date: Instant?): LibraryTitle =
-            Samples.title("Rules", Samples.entitlement("Rules PDF", "PZO1E").copy(dateUpdated = date))
+            Samples.title("Rules", Fixtures.entitlement("Rules PDF", "PZO1E").copy(dateUpdated = date))
         val later = updated(now.plusSeconds(1))
         assertFalse(shelf.isOutdated(later.editions[0]))
         val place = download(later.editions[0], later)

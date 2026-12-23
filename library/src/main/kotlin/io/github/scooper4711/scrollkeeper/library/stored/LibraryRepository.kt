@@ -4,6 +4,7 @@ import io.github.scooper4711.scrollkeeper.library.checks.UpdateCheckLog
 import io.github.scooper4711.scrollkeeper.library.models.ClassificationChoice
 import io.github.scooper4711.scrollkeeper.library.models.Entitlement
 import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
+import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
