@@ -38,9 +38,17 @@ data class Entitlement(
     val isArchive: Boolean
         get() = fileExtension == "zip"
 
-    /** Lowercased file extension without the dot, or an empty string. */
+    /**
+     * Lowercased file extension without the dot, or an empty string. As in Foundation, a name that is only an
+     * extension (".pdf") has none, and neither has one with a space after its last dot ("Vol. 2 maps").
+     */
     val fileExtension: String
-        get() = fileName.substringAfterLast('/').substringAfterLast('.', "").lowercase(Locale.ROOT)
+        get() {
+            val name = fileName.trimEnd('/').substringAfterLast('/')
+            val extension = name.substringAfterLast('.', "")
+            val hasName = name.substringBeforeLast('.').any { it != '.' }
+            return if (hasName && ' ' !in extension) extension.lowercase(Locale.ROOT) else ""
+        }
 
     /** What a check found, taken over. What Paizo leaves out keeps its known value. */
     fun updated(status: FileStatus): Entitlement {
