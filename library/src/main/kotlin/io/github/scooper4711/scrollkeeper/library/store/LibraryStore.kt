@@ -16,7 +16,8 @@ import kotlinx.coroutines.withContext
  * in a later state. Nothing here reads a file or waits for Paizo on the caller's thread.
  */
 class LibraryStore(environment: LibraryEnvironment) {
-    private val core = StoreCore(environment)
+    private val parts = StoreParts(environment)
+    private val core = parts.core
 
     val state: StateFlow<LibraryStoreState> = core.state.asStateFlow()
 
@@ -26,11 +27,18 @@ class LibraryStore(environment: LibraryEnvironment) {
      * it asks the store for anything, and waits for it.
      */
     suspend fun start(by: AskedBy) = withContext(core.confined) {
-        if (!core.current.isLoaded) {
-            core.load()
-            core.show { it.copy(isLoaded = true) }
-        }
+        parts.load()
+        if (by == AskedBy.User) parts.beginUserSession()
     }
+
+    /** Asks Paizo for titles added since the last sync. */
+    fun checkForNewTitles() = act { parts.sync.startRefresh() }
+
+    /** Lists the whole library. */
+    fun loadLibrary() = act { parts.sync.startFullSync() }
+
+    /** Stops the sync that runs. What it fetched so far is kept. */
+    fun stopLoading() = act { parts.sync.cancel() }
 
     fun show(view: LibraryView) = act { core.changeSettings { it.copy(view = view) } }
 
@@ -40,7 +48,7 @@ class LibraryStore(environment: LibraryEnvironment) {
     fun acknowledgeBooksGoWithApp() = act { core.changeSettings { it.copy(knowsBooksGoWithApp = true) } }
 
     /** Returns once nothing the store started is under way and everything is saved. */
-    suspend fun awaitIdle() = withContext(core.confined) { core.awaitSaves() }
+    suspend fun awaitIdle() = withContext(core.confined) { parts.awaitIdle() }
 
     /** Stops everything the store does, for good. What waits to be saved is dropped. */
     fun close() = core.scope.cancel()

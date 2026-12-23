@@ -30,7 +30,8 @@ class LibraryStoreTest {
 
     private fun TestScope.harness() = StoreHarness(this, temporary, account = null)
 
-    private suspend fun TestScope.started(harness: StoreHarness, by: AskedBy = AskedBy.User): LibraryStore {
+    /** Started as work without the user starts it, which only reads. */
+    private suspend fun TestScope.started(harness: StoreHarness, by: AskedBy = AskedBy.Background): LibraryStore {
         val store = harness.makeStore()
         store.start(by)
         advanceUntilIdle()
@@ -45,22 +46,34 @@ class LibraryStoreTest {
     }
 
     @Test
-    fun `the stored library is shown without asking Paizo, whoever starts the store`() = runTest {
+    fun `the stored library is shown, and work that starts without the user asks Paizo nothing`() = runTest {
         val harness = harness()
         harness.stored().saveEntitlements(listOf(book, map))
         harness.stored().saveMetadata(mapOf("PZO1E" to Fixtures.metadata("PZO1E")))
         harness.stored().saveTags(mapOf("PZO2E" to listOf("Played")))
 
-        for (starter in AskedBy.entries) {
-            val state = started(harness, starter).state.value
+        val state = started(harness).state.value
 
-            assertTrue(state.isLoaded)
-            assertEquals(listOf("Book", "Map"), state.titles.map { it.title })
-            assertEquals("Product PZO1E", state.title("PZO1E")?.metadata?.name)
-            assertEquals(listOf("Played"), state.title("PZO2E")?.tags)
-            assertEquals(AccountState.SignedOut, state.account)
-            assertEquals(emptyList(), harness.paizo.requestLines)
-        }
+        assertTrue(state.isLoaded)
+        assertEquals(listOf("Book", "Map"), state.titles.map { it.title })
+        assertEquals("Product PZO1E", state.title("PZO1E")?.metadata?.name)
+        assertEquals(listOf("Played"), state.title("PZO2E")?.tags)
+        assertEquals(AccountState.SignedOut, state.account)
+        assertEquals(emptyList(), harness.paizo.requestLines)
+    }
+
+    @Test
+    fun `when the user opens the app, titles without details are described, also without an account`() = runTest {
+        val harness = harness()
+        harness.stored().saveEntitlements(listOf(book.copy(providedBySKU = "PZO1E")))
+
+        val store = started(harness)
+        store.start(AskedBy.User)
+        advanceUntilIdle()
+
+        assertEquals("Pathfinder Adventure PDF", store.state.value.title("PZO1E")?.metadata?.name)
+        assertEquals(setOf("PZO1E"), store.state.value.covers)
+        assertEquals(0, harness.paizo.count("customer-library"))
     }
 
     @Test
