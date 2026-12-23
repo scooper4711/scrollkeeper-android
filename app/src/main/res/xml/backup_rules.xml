@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as data_extraction_rules.xml, for Android 11 and earlier. What isn't included is left out: the account,
+     the catalog, the settings, the covers and the books. -->
+<full-backup-content>
+    <include domain="file" path="Library/userdata.json" />
+    <include domain="file" path="Library/choices.json" />
+</full-backup-content>

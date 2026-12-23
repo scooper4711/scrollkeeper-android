@@ -17,7 +17,7 @@ jobs:
     name: Test, lint and build
     # GitHub's own Linux runner: nothing here needs a Mac or an emulator.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,17 +36,8 @@ jobs:
       - name: Check the Gradle wrapper
         run: scripts/check-gradle-wrapper.sh
 
-      - name: Check that no module is over 5,000 lines of code, or its ceiling
-        run: make code-lines
-
-      - name: Test the library, with coverage and code limits
-        run: ./gradlew :library:check --console=plain
-
-      # The fetcher's tests run on the JVM, against a server on the runner itself; no emulator.
-      - name: Test the device module with coverage, its code limits, Lint and a build
-        run: >-
-          ./gradlew :device:codeLimits :device:createDebugUnitTestCoverageReport :device:lintDebug
-          :device:assembleDebug :device:assembleDebugAndroidTest --console=plain
+      - name: Test, lint and build everything, with coverage and code limits
+        run: make check
 
       # Sonar reads the modules' coverage as JaCoCo's XML; the folders are kept.
       - name: Keep the coverage for SonarCloud
@@ -55,6 +46,7 @@ jobs:
           name: coverage
           path: |
             library/build/reports/jacoco/test/jacocoTestReport.xml
+            screens/build/reports/jacoco/test/jacocoTestReport.xml
             device/build/reports/coverage/test/debug/report.xml
           if-no-files-found: error
 
@@ -65,6 +57,8 @@ jobs:
           name: reports
           path: |
             library/build/reports
+            screens/build/reports
+            app/build/reports
             device/build/reports
           if-no-files-found: ignore
 
