@@ -1,6 +1,7 @@
 package io.github.scooper4711.scrollkeeper.library.models
 
 import io.github.scooper4711.scrollkeeper.library.text.TextPattern
+import io.github.scooper4711.scrollkeeper.library.text.composed
 import io.github.scooper4711.scrollkeeper.library.text.lowercased
 import java.time.Instant
 
@@ -60,13 +61,13 @@ data class LibraryTitle(
     /** When the newest edition joined the library; the distant past when Paizo doesn't say. */
     val dateAdded: Instant = editions.mapNotNull { it.entitlement.dateGranted }.maxOrNull() ?: Instant.MIN
 
-    /** Lowercased text the search field matches against. */
+    /** Lowercased text the search field matches against, each accented letter as one character. */
     val searchText: String by lazy {
         val parts = listOf(
             title, sku, classification.series, metadata.author, metadata.summary,
             classification.productLine.label, classification.gameSystem.label
         ) + editions.map { it.entitlement.displayName } + tags
-        parts.joinToString(" ").lowercased()
+        parts.joinToString(" ").lowercased().composed()
     }
 
     /** The title in a form that sorts naturally with plain string comparison: `#2` before `#10`. */

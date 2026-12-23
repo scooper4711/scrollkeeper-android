@@ -34,15 +34,20 @@ object TextOrder : Comparator<String> {
      * The order of the Finder in English: "Part 2" before "Part 10", signs before digits before letters, whatever the
      * case and accents. Spellings of one name: without accents first, then lowercase first, then fewer zeros first.
      */
-    override fun compare(first: String, second: String): Int {
-        val firstParts = partsOf(first)
-        val secondParts = partsOf(second)
-        for ((one, other) in firstParts.zip(secondParts)) {
-            val order = compareParts(one, other)
-            if (order != 0) return order
+    override fun compare(first: String, second: String): Int = Key(first).compareTo(Key(second))
+
+    /** A text ready to be compared many times: folding it is the costly part, and a long list compares each often. */
+    internal class Key(private val text: String) : Comparable<Key> {
+        private val parts = partsOf(text)
+
+        override fun compareTo(other: Key): Int {
+            for ((one, another) in parts.zip(other.parts)) {
+                val order = compareParts(one, another)
+                if (order != 0) return order
+            }
+            val length = parts.size.compareTo(other.parts.size)
+            return if (length != 0) length else compareSpellings(text, other.text)
         }
-        val length = firstParts.size.compareTo(secondParts.size)
-        return if (length != 0) length else compareSpellings(first, second)
     }
 
     private fun compareSpellings(first: String, second: String): Int {
