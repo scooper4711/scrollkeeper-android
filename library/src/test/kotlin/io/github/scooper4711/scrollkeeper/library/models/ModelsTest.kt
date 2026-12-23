@@ -213,4 +213,15 @@ class LibraryTitleTest {
         assertFalse(metadata.copy(summary = "A book.").isEmpty)
         assertEquals("https://store.paizo.com/a-book/", metadata.copy(storePath = "/a-book/").storeURL)
     }
+
+    @Test
+    fun nothingPrintsTheCustomerOrAFilesAddress() {
+        val address = "https://bucket.example/book.pdf?signature=secret"
+        val entitlement = Entitlement("pkg-1", "Sample", customerID = "123456", filePath = address)
+        val status = FileStatus("pkg-1", null, "book.pdf", address)
+        for (text in listOf("$entitlement", "$status", "${LibraryPage(listOf(entitlement), totalCount = 1)}")) {
+            assertTrue("pkg-1" in text)
+            assertFalse("123456" in text || "bucket" in text, text)
+        }
+    }
 }

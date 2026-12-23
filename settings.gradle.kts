@@ -17,8 +17,11 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "scrollkeeper-android"
-include(":library", ":screens", ":app")
+include(":library", ":device", ":screens", ":app")
 
-// What the Tableside Toolkit's Android apps share, built as part of this build with this build's versions.
-include(":kit-about-compose")
+// tabletop-kit-android's modules, from the `kit` submodule, built with this build's versions.
+include(":kit-files", ":kit-http", ":kit-accounts", ":kit-about-compose")
+project(":kit-files").projectDir = file("kit/files")
+project(":kit-http").projectDir = file("kit/http")
+project(":kit-accounts").projectDir = file("kit/accounts")
 project(":kit-about-compose").projectDir = file("kit/about-compose")

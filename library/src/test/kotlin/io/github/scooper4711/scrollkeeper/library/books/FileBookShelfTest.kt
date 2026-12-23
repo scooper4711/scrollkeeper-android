@@ -87,7 +87,7 @@ class FileBookShelfTest {
 
     @Test
     fun `only whole words make a file an extra, also beside accented letters`() {
-        for (extra in listOf("Map.pdf", "2 MAPS.pdf", "Handout 1.pdf", "Hero Pawns.pdf", "Token.pdf", "Posters.pdf")) {
+        for (extra in listOf("Map.pdf", "2 MAPS.pdf", "Handout 1.pdf", "Hero Pawns.pdf", "Token.pdf", "Vol. 2 maps")) {
             assertTrue(BookNames.isExtra(File(extra)), extra)
         }
         for (name in listOf("Mapmaker.pdf", "Map_1.pdf", "\u00C9map.pdf", "map\u00E9.pdf", "map\u0301.pdf", "A.map")) {

@@ -1,5 +1,6 @@
 package io.github.scooper4711.scrollkeeper.library.stored
 
+import io.github.scooper4711.tabletopkit.files.AtomicFile
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
