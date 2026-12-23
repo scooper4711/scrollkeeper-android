@@ -138,6 +138,7 @@ internal class LibrarySync(
     /** Called when every page has been fetched: drops what the store no longer lists. */
     private fun completeFullSync(seen: Set<String>) {
         core.markKnownToTheEnd(true)
+        core.isLibraryUnknown = false
         val listed = core.snapshot.entitlements.filter { it.source != core.source || it.packageID in seen }
         core.snapshot = core.snapshot.copy(entitlements = listed)
         followers.afterListing(seen)

@@ -29,6 +29,13 @@ internal class StoreCore(val environment: LibraryEnvironment) {
     var settings = LibrarySettings()
     var checkLog = UpdateCheckLog()
 
+    /**
+     * True while the account's list couldn't be read and hasn't been fetched again: a title that isn't there may only
+     * be unknown, not gone. Read by the downloads from their own threads.
+     */
+    @Volatile
+    var isLibraryUnknown = false
+
     private val saves = SaveQueue(scope, environment.dispatcher)
 
     val current: LibraryStoreState

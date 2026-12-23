@@ -124,6 +124,7 @@ internal class LibraryAccount(
     private fun forgetLibrary() {
         core.snapshot = CatalogSnapshot(tags = core.snapshot.tags, choices = core.snapshot.choices)
         core.checkLog = UpdateCheckLog()
+        core.isLibraryUnknown = false
         work.forget()
         core.show { it.copy(sync = SyncProgress(), lastUpdateCheck = null) }
         core.covers.removeAll()
