@@ -87,13 +87,14 @@ internal class LibrarySync(
     }
 
     /**
-     * Saves what the sync brought, and only then whether the library is known to its end: if the app ends in
-     * between, the next launch lists the library again rather than trusting a catalog that wasn't saved.
+     * Saves what the sync brought, and whether the library is known to its end, in the order that keeps the settings
+     * from claiming too much if the app ends in between: "known" after the catalog it speaks of, "not known" before
+     * the catalog that may have a gap. The mark of `noteGap` may still wait here, behind another file.
      */
     private fun finish(failure: String) {
         core.show { it.copy(sync = it.sync.copy(isRunning = false, failure = failure)) }
-        core.saveEntitlements()
-        core.saveSettings()
+        val saves = listOf(core::saveEntitlements, core::saveSettings)
+        (if (core.isKnownToTheEnd) saves else saves.reversed()).forEach { it() }
     }
 
     /**
