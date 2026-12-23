@@ -7,9 +7,10 @@ import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 import io.github.scooper4711.tabletopkit.accounts.Credentials
 import java.io.File
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -25,6 +26,9 @@ class LibraryStore(environment: LibraryEnvironment) {
     private val core = parts.core
 
     val state: StateFlow<LibraryStoreState> = core.state.asStateFlow()
+
+    /** True for the demo library, whose data is thrown away when it ends. */
+    val isDemo: Boolean = environment.isDemo
 
     /**
      * The downloads' runner, for the background job alone, which calls its `run`. It may do so in a process that
@@ -123,8 +127,8 @@ class LibraryStore(environment: LibraryEnvironment) {
     /** Returns once nothing the store started is under way and everything is saved. */
     suspend fun awaitIdle() = withContext(core.confined) { parts.awaitIdle() }
 
-    /** Stops everything the store does, for good. What waits to be saved is dropped. */
-    fun close() = core.scope.cancel()
+    /** Stops everything the store does, for good, and waits for it. What waits to be saved is dropped. */
+    suspend fun close() = core.scope.coroutineContext.job.cancelAndJoin()
 
     private fun act(action: suspend () -> Unit) {
         core.scope.launch { action() }
