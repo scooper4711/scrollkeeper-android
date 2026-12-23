@@ -3,6 +3,8 @@
 plugins {
     id("tabletopkit.kotlin-module")
     id("tabletopkit.code-limits")
+    // The runner of the Apple app's rule cases, which a test on a device uses too.
+    `java-test-fixtures`
     alias(libs.plugins.kotlin.serialization)
 }
 
