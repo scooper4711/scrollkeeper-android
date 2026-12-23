@@ -17,7 +17,7 @@ jobs:
     name: Test, lint and build
     # GitHub's own Linux runner: nothing here needs a Mac or an emulator.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,11 +36,8 @@ jobs:
       - name: Check the Gradle wrapper
         run: scripts/check-gradle-wrapper.sh
 
-      - name: Check that no module is over 5,000 lines of code, or its ceiling
-        run: make code-lines
-
-      - name: Test the library and the screens, with coverage and code limits
-        run: ./gradlew :library:check :screens:check --console=plain
+      - name: Test, lint and build everything, with coverage and code limits
+        run: make check
 
       # Sonar reads the coverage of the modules the build holds to a gate, as JaCoCo's XML; the folders are kept.
       - name: Keep the coverage for SonarCloud
@@ -60,6 +57,7 @@ jobs:
           path: |
             library/build/reports
             screens/build/reports
+            app/build/reports
           if-no-files-found: ignore
 
   sonar:
