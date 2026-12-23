@@ -5,14 +5,14 @@ export ANDROID_HOME ?= /opt/homebrew/share/android-commandlinetools
 .PHONY: test check code-lines limits hooks clean
 
 test: ## The unit tests, on this Mac (no emulator)
-	./gradlew :library:test
+	./gradlew :library:test :screens:test
 
 check: code-lines ## What CI runs: tests, coverage and code limits
-	./gradlew :library:check
+	./gradlew :library:check :screens:check
 
 # A new Gradle module goes into this list too, or nothing measures it.
 code-lines: ## Each module's lines of code; fails when one is over 5,000
-	ruby kit/scripts/code-lines.rb --ext kt --module library=library/src/main
+	ruby kit/scripts/code-lines.rb --ext kt --module library=library/src/main --module screens=screens/src/main
 
 limits: ## The code limits (the Swift repos' SwiftLint limits) of every module, as the pre-commit hook runs them
 	./gradlew --quiet codeLimits

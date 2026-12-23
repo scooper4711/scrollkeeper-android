@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "scrollkeeper-android"
-include(":library")
+include(":library", ":screens")
