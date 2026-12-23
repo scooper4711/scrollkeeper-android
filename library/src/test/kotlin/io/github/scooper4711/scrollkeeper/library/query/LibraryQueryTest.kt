@@ -122,6 +122,21 @@ class LibraryQueryTest {
     }
 
     @Test
+    fun anAccentIsFoundHoweverItIsTyped() {
+        val oneCharacter = "caf\u00E9"
+        val letterAndMark = "cafe\u0301"
+        for (stored in listOf(oneCharacter, letterAndMark)) {
+            val titles = EntitlementGrouper.makeTitles(
+                CatalogSnapshot(listOf(Fixtures.entitlement("The $stored", NOVEL)))
+            )
+            fun count(words: String) = LibraryQuery(searchText = words).filter(titles, LibraryDownloads()).size
+            assertEquals(1, count(oneCharacter))
+            assertEquals(1, count(letterAndMark))
+            assertEquals(0, count("cafe"))
+        }
+    }
+
+    @Test
     fun knowsWhetherFiltersAreSetAndClearsThem() {
         val unfiltered = LibraryQuery(LibraryScope.Downloaded, "bounty")
         assertFalse(LibraryQuery().hasFilters)

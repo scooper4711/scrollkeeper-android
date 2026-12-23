@@ -31,7 +31,11 @@ internal object BookNames {
      * True for a file that comes with the book rather than being it: its interactive maps, poster or handouts. Those
      * come last, so the book is what opens first.
      */
-    fun isExtra(file: File): Boolean = extraFile.matches(file.nameWithoutExtension)
+    fun isExtra(file: File): Boolean {
+        // "Vol. 2 maps" has no extension, though it has a dot.
+        val isWholeName = ' ' in file.extension
+        return extraFile.matches(if (isWholeName) file.name else file.nameWithoutExtension)
+    }
 
     /** The file name offered when the user is asked where to save an edition. */
     fun suggestedFileName(edition: Edition, title: LibraryTitle): String =

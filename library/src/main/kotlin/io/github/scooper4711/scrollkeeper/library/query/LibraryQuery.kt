@@ -4,6 +4,7 @@ import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
+import io.github.scooper4711.scrollkeeper.library.text.composed
 import io.github.scooper4711.scrollkeeper.library.text.lowercased
 
 /**
@@ -48,7 +49,7 @@ data class LibraryQuery(
     )
 
     fun filter(titles: List<LibraryTitle>, downloads: LibraryDownloads): List<LibraryTitle> {
-        val words = searchText.lowercased().split(' ').filter { it.isNotEmpty() }
+        val words = searchText.lowercased().composed().split(' ').filter { it.isNotEmpty() }
         return titles.filter { title ->
             scope.matches(title, downloads) &&
                 matchesFilters(title, downloads) &&
