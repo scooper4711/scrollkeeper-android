@@ -69,5 +69,8 @@ data class DownloadJob(val download: QueuedDownload, val fraction: Float = 0f) {
 sealed interface AccountState {
     data object SignedOut : AccountState
 
-    data class SignedIn(val email: String) : AccountState
+    data class SignedIn(val email: String) : AccountState {
+        /** Without the address: the whole state may be printed. */
+        override fun toString(): String = "SignedIn"
+    }
 }

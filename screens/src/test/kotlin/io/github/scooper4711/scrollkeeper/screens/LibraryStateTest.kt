@@ -3,6 +3,7 @@ package io.github.scooper4711.scrollkeeper.screens
 import io.github.scooper4711.scrollkeeper.library.stored.DownloadState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The words are those of the Swift's `SyncProgress` and `SyncStatusBar`. */
@@ -68,5 +69,11 @@ class LibraryStateTest {
         assertEquals(Progress.Known(0f), ArtworkProgress().progress)
         val failed = StatusLine.of(LibraryState(sync = SyncProgress(failure = "No connection.")))
         assertEquals(listOf(StatusLine("No connection.", isFailure = true)), failed)
+    }
+
+    @Test
+    fun `nothing prints the account's address`() {
+        val state = LibraryState(account = AccountState.SignedIn("player@example.com"))
+        assertFalse("player" in state.toString())
     }
 }
