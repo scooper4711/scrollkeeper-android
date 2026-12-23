@@ -1,5 +1,6 @@
 package io.github.scooper4711.scrollkeeper.library.store
 
+import io.github.scooper4711.scrollkeeper.library.downloads.DownloadRunner
 import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
@@ -24,6 +25,13 @@ class LibraryStore(environment: LibraryEnvironment) {
     private val core = parts.core
 
     val state: StateFlow<LibraryStoreState> = core.state.asStateFlow()
+
+    /**
+     * The downloads' runner, for the background job alone, which calls its `run`. It may do so in a process that
+     * Android started for it, before anything else has used the store: the runner then reads the library itself.
+     */
+    val downloads: DownloadRunner
+        get() = parts.downloads.runner
 
     /**
      * Reads the stored library, once. When it is the user who opens the app, the library is then brought up to date,
@@ -73,6 +81,31 @@ class LibraryStore(environment: LibraryEnvironment) {
 
     /** The user has read about the files that can't be read. */
     fun dismissUnreadableNotice() = act { parts.userData.dismissUnreadableNotice() }
+
+    /** Downloads the edition, again if it is on this device; nothing happens while it is on its way. */
+    fun download(packageID: String) = parts.downloads.download(packageID)
+
+    /** Tries a failed or interrupted download again. */
+    fun retryDownload(packageID: String) = parts.downloads.retry(packageID)
+
+    /** Stops a running download, or takes a waiting one out of the line. */
+    fun cancelDownload(packageID: String) = parts.downloads.cancel(packageID)
+
+    fun cancelAllDownloads() = parts.downloads.cancelAll()
+
+    /** Takes a failed or interrupted download off the list. */
+    fun dismissDownload(packageID: String) = parts.downloads.dismiss(packageID)
+
+    /** Deletes the book from this device. */
+    fun deleteDownload(packageID: String) = parts.downloads.delete(packageID)
+
+    /**
+     * A downloaded zip of material that isn't for reading in the app, with the name to suggest when the user is asked
+     * where to save it; null for any other edition, or while it isn't downloaded. The app copies it to where the user
+     * chose and then calls `deleteDownload`: such a zip isn't kept in the app.
+     */
+    suspend fun fileToSaveElsewhere(packageID: String): SaveElsewhere? =
+        withContext(core.confined) { parts.downloads.fileToSaveElsewhere(packageID) }
 
     fun show(view: LibraryView) = act { core.changeSettings { it.copy(view = view) } }
 

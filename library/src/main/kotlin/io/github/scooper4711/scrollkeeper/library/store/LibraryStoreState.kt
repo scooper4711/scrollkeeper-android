@@ -1,10 +1,10 @@
 package io.github.scooper4711.scrollkeeper.library.store
 
+import io.github.scooper4711.scrollkeeper.library.downloads.DownloadJob
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
-import io.github.scooper4711.scrollkeeper.library.stored.QueuedDownload
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
 import java.io.File
 import java.time.Instant
@@ -25,7 +25,7 @@ data class LibraryStoreState(
     /** The SKUs of the titles whose cover is on this device. */
     val covers: Set<String> = emptySet(),
     /** Every download that is running, waiting, interrupted or failed, in the order they were asked for. */
-    val jobs: List<ListedDownload> = emptyList(),
+    val jobs: List<DownloadJob> = emptyList(),
     val account: AccountState = AccountState.SignedOut,
     /** True while this is the demo library. */
     val isDemo: Boolean = false,
@@ -50,9 +50,6 @@ data class LibraryStoreState(
 
 /** A downloaded book: its file, or an unpacked archive's files, the book itself first. */
 data class BookOnDevice(val files: List<File>, val isOutdated: Boolean = false)
-
-/** One download of the queue. `fraction` is how much of it has arrived, 0 to 1, while it runs. */
-data class ListedDownload(val download: QueuedDownload, val fraction: Float = 0f)
 
 /** Whether there is a Paizo account to read the library of. */
 sealed interface AccountState {

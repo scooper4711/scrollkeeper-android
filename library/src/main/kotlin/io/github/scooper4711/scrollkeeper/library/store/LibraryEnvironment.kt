@@ -3,6 +3,9 @@ package io.github.scooper4711.scrollkeeper.library.store
 import io.github.scooper4711.scrollkeeper.library.books.BookShelf
 import io.github.scooper4711.scrollkeeper.library.books.FileBookShelf
 import io.github.scooper4711.scrollkeeper.library.checks.UpdateCheckPolicy
+import io.github.scooper4711.scrollkeeper.library.downloads.FileFetcher
+import io.github.scooper4711.scrollkeeper.library.downloads.NetworkWatch
+import io.github.scooper4711.scrollkeeper.library.downloads.RunStarter
 import io.github.scooper4711.scrollkeeper.library.paizo.LibraryProvider
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryRepository
 import io.github.scooper4711.tabletopkit.accounts.CredentialStore
@@ -20,6 +23,8 @@ class LibraryEnvironment(
     val provider: LibraryProvider,
     /** Where the account is kept. */
     val credentials: CredentialStore,
+    /** What the device does for a download. */
+    val devices: DownloadDevices,
     /** Holds the catalog, what the user entered and the app's own files. */
     val dataDirectory: File,
     /** The one repository of `dataDirectory` in this process, which the downloads share. */
@@ -40,3 +45,6 @@ class LibraryEnvironment(
     /** True for the demo library, whose data is thrown away when it ends. */
     val isDemo: Boolean = false
 )
+
+/** What only the device can do for a download: fetch the bytes, watch the network, start the background job. */
+class DownloadDevices(val fetcher: FileFetcher, val network: NetworkWatch, val starter: RunStarter)

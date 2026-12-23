@@ -9,6 +9,7 @@ internal class StoreParts(environment: LibraryEnvironment) {
     val artwork = Artwork(core)
     val userData = UserData(core)
     private val gate = SignInGate(core)
+    val downloads = StoreDownloads(core, gate, ::load)
     val sync: LibrarySync = LibrarySync(
         core,
         gate,
@@ -23,12 +24,14 @@ internal class StoreParts(environment: LibraryEnvironment) {
         core, gate, AccountWork(stop = ::stopAccountWork, forget = artwork::forget, listLibrary = sync::startFullSync)
     )
 
-    /** Reads the stored library and the kept account, once. */
-    fun load() {
+    /** Reads the stored library and the kept account, once, and goes on with the downloads that were left. */
+    suspend fun load() {
         if (core.current.isLoaded) return
         core.load()
         account.restore()
+        core.isLibraryUnknown = core.current.isSignedIn && !core.repository.hasCatalog
         core.show { it.copy(isLoaded = true) }
+        downloads.begin()
     }
 
     /**
@@ -57,6 +60,7 @@ internal class StoreParts(environment: LibraryEnvironment) {
         sync.cancel()
         artwork.cancel()
         updateChecks.cancel()
+        downloads.clear()
         awaitIdle()
     }
 
