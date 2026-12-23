@@ -179,6 +179,19 @@ class LibraryAccountTest {
     }
 
     @Test
+    fun `a failure that isn't the app's own is told without its message`() = runTest {
+        val harness = StoreHarness(this, temporary)
+        val store = harness.makeSyncedStore()
+        val foreign = IllegalStateException("gamer@example.com at alpha.example.org")
+        harness.paizo.on(FakePaizo.CHECK_LOGIN) { throw foreign }
+        harness.credentials = LeakingCredentialStore(FakePaizo.ACCOUNT)
+
+        assertEquals(AccountOutcome.Refused("Signing in failed."), store.signIn(FakePaizo.ACCOUNT))
+        val leaking = harness.makeSyncedStore()
+        assertEquals(AccountOutcome.Refused("Signing out failed."), leaking.signOut())
+    }
+
+    @Test
     fun `a sign-in canceled while Paizo checks it leaves all as it was`() = runTest {
         val harness = signedOut()
         val store = harness.makeSyncedStore()
@@ -202,4 +215,13 @@ private class FailingCredentialStore(private val kept: Credentials? = null) : Cr
     override fun save(credentials: Credentials) = throw CredentialStoreError.of("Saving your password", IOException())
 
     override fun delete() = throw CredentialStoreError.of("Removing your password", IOException())
+}
+
+/** A place for the account whose failures name the account. */
+private class LeakingCredentialStore(private val kept: Credentials) : CredentialStore {
+    override fun load(): Credentials = kept
+
+    override fun save(credentials: Credentials) = error("can't keep ${credentials.email}")
+
+    override fun delete() = error("can't remove ${kept.email}")
 }

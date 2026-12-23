@@ -3,9 +3,9 @@ package io.github.scooper4711.scrollkeeper.library.store
 import io.github.scooper4711.scrollkeeper.library.downloads.ConnectionLost
 import io.github.scooper4711.scrollkeeper.library.downloads.DownloadFailure
 import io.github.scooper4711.scrollkeeper.library.downloads.DownloadLink
+import io.github.scooper4711.scrollkeeper.library.downloads.FailureWords
 import io.github.scooper4711.scrollkeeper.library.downloads.LinkSource
 import io.github.scooper4711.scrollkeeper.library.models.Edition
-import io.github.scooper4711.scrollkeeper.library.paizo.FailureMessage
 import io.github.scooper4711.scrollkeeper.library.paizo.PaizoError
 import io.github.scooper4711.scrollkeeper.library.paizo.RemoteFile
 import io.github.scooper4711.tabletopkit.http.ConnectionError
@@ -53,7 +53,7 @@ internal class StoreLinks(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            throw if (isInterruption(error)) ConnectionLost() else DownloadFailure(FailureMessage.text(error))
+            throw if (isInterruption(error)) ConnectionLost() else DownloadFailure(words(error))
         } finally {
             asking -= job
         }
@@ -70,6 +70,9 @@ internal class StoreLinks(
         if (!core.current.isSignedIn) throw PaizoError.CredentialsMissing()
         return DownloadLink(gate.asking(by) { core.environment.provider.downloadURL(file) }, store)
     }
+
+    /** Never the client's own exception or its message: what is thrown here is stored with the download. */
+    private fun words(error: Exception): String = StoreWords.text(error, FailureWords.UNKNOWN)
 
     private fun isInterruption(error: Exception): Boolean = error is ConnectionError && error.code in interruptions
 

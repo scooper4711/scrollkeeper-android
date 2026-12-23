@@ -2,7 +2,6 @@ package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.models.Entitlement
 import io.github.scooper4711.scrollkeeper.library.paizo.CatalogSynchronizer
-import io.github.scooper4711.scrollkeeper.library.paizo.FailureMessage
 import io.github.scooper4711.scrollkeeper.library.paizo.SyncPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -80,7 +79,7 @@ internal class LibrarySync(
             } catch (_: CancellationException) {
                 // Stopped by the user or by a sign-out: no failure to tell.
             } catch (error: Exception) {
-                failure = FailureMessage.text(error)
+                failure = StoreWords.text(error, StoreWords.SYNC)
             }
             finish(failure)
             if (isComplete) followers.afterCompleteSync()

@@ -9,6 +9,7 @@ import io.github.scooper4711.scrollkeeper.library.paizo.PaizoPages
 import io.github.scooper4711.tabletopkit.http.ConnectionError
 import io.github.scooper4711.tabletopkit.http.ConnectionError.Code
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -188,6 +189,26 @@ class StoreDownloadTest {
             val state = store.jobStates().single()
             val failed = JobState.Failed(FailureMessage.text(ConnectionError(code)))
             assertEquals(if (code in passing) JobState.Interrupted else failed, state, "$code")
+            store.close()
+        }
+    }
+
+    @Test
+    fun `an error that isn't the app's own never brings its message into the list or its file`() = runTest {
+        val errors = listOf(
+            IOException("alpha.example.org: nodename nor servname provided"),
+            IllegalStateException("unexpected answer from https://alpha.example.org/api?token=hush")
+        )
+        for ((index, error) in errors.withIndex()) {
+            val harness = StoreHarness(this, File(temporary, "$index"))
+            val store = harness.makeSyncedStore()
+            harness.paizo.on(tickets) { throw error }
+
+            store.download(single)
+            advanceUntilIdle()
+
+            assertEquals(listOf(JobState.Failed("Downloading the file failed.")), store.jobStates())
+            assertFalse("example.org" in File(harness.data, "queue.json").readText())
             store.close()
         }
     }

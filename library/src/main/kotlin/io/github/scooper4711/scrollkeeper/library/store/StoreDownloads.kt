@@ -83,11 +83,11 @@ internal class StoreDownloads(
         runner.retry(packageID)
     }
 
-    fun cancel(packageID: String) = ask { runner.cancel(packageID) }
+    fun cancel(packageID: String) = ask { leaving { runner.cancel(packageID) } }
 
-    fun cancelAll() = ask { runner.cancelAll() }
+    fun cancelAll() = ask { leaving { runner.cancelAll() } }
 
-    fun dismiss(packageID: String) = ask { runner.dismiss(packageID) }
+    fun dismiss(packageID: String) = ask { leaving { runner.dismiss(packageID) } }
 
     /** Deletes the book from this device. */
     fun delete(packageID: String) = ask {
@@ -121,11 +121,27 @@ internal class StoreDownloads(
 
     private suspend fun clearNow() {
         val listed = runner.jobs.value.map { it.packageID }.toSet()
-        runner.cancelAll()
-        runner.jobs.value.filterNot { it.state.isPending }.forEach { runner.dismiss(it.packageID) }
+        leaving { runner.cancelAll() }
+        runner.jobs.value.filterNot { it.state.isPending }.forEach { job -> leaving { runner.dismiss(job.packageID) } }
         // A file that was being written leaves the list once its writer has stopped.
         runner.jobs.first { jobs -> jobs.none { it.packageID in listed && it.state is JobState.InProgress } }
         links.join()
+    }
+
+    /**
+     * Takes downloads off the list. The runner asks `find` for each, to delete its partial file, and while the
+     * library isn't known that throws: the download has left the list by then and its bytes wait for the sweep, so
+     * the step is taken again for the others. It ends, since each time one more has left.
+     */
+    private suspend fun leaving(step: suspend () -> Unit) {
+        while (true) {
+            try {
+                return step()
+            } catch (_: ConnectionLost) {
+                // The list shows the change with the runner's next step, which this asks for.
+                runner.hasUnfinished()
+            }
+        }
     }
 
     private fun ask(step: suspend () -> Unit) {

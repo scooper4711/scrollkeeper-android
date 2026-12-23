@@ -161,6 +161,21 @@ class LibrarySyncTest {
     }
 
     @Test
+    fun `a failure that isn't the app's own is told without its message`() = runTest {
+        val harness = harness()
+        val store = harness.makeSyncedStore()
+        harness.paizo.on("https://app.paizo.com/customer-library") {
+            throw IllegalStateException("unexpected answer from https://alpha.example.org/?token=hush")
+        }
+
+        store.loadLibrary()
+        store.awaitIdle()
+
+        assertEquals("Loading your library failed.", store.state.value.sync.failure)
+        assertEquals(2, store.state.value.titles.size)
+    }
+
+    @Test
     fun `an interrupted first sync is started again at the next launch`() = runTest {
         val harness = harness()
         var isRepaired = false

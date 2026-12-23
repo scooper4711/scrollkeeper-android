@@ -1,7 +1,6 @@
 package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.checks.UpdateCheckLog
-import io.github.scooper4711.scrollkeeper.library.paizo.FailureMessage
 import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import io.github.scooper4711.tabletopkit.accounts.Credentials
 import java.util.Locale
@@ -49,7 +48,7 @@ internal class LibraryAccount(
             environment.provider.checkSignIn(account)
         } catch (error: Exception) {
             currentCoroutineContext().ensureActive()
-            return AccountOutcome.Refused(FailureMessage.text(error))
+            return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_IN))
         }
         currentCoroutineContext().ensureActive()
         return withContext(NonCancellable) { keep(account) }
@@ -66,7 +65,7 @@ internal class LibraryAccount(
         try {
             environment.credentials.delete()
         } catch (error: Exception) {
-            return@withContext AccountOutcome.Refused(FailureMessage.text(error))
+            return@withContext AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_OUT))
         }
         core.show { it.copy(account = AccountState.SignedOut) }
         gate.clear()
@@ -81,7 +80,7 @@ internal class LibraryAccount(
         try {
             environment.credentials.save(account)
         } catch (error: Exception) {
-            return AccountOutcome.Refused(FailureMessage.text(error))
+            return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_IN))
         }
         core.show { it.copy(account = AccountState.SignedIn(account.email)) }
         gate.clear()
