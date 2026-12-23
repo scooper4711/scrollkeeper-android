@@ -8,6 +8,9 @@ import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
 import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import io.github.scooper4711.scrollkeeper.library.rules.EntitlementGrouper
+import io.github.scooper4711.scrollkeeper.library.store.AccountState
+import io.github.scooper4711.scrollkeeper.library.store.BookOnDevice
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId

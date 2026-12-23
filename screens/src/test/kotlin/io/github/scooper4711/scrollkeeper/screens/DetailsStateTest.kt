@@ -6,6 +6,7 @@ import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
 import io.github.scooper4711.scrollkeeper.library.query.LibraryFacets
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
 import java.time.Instant
 import kotlin.test.Test

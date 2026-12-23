@@ -51,7 +51,7 @@ class LibrarySession(private val environment: LibraryEnvironment, private val de
     val store: StateFlow<LibraryStore> = shown.asStateFlow()
 
     /** The state of the library that is shown. */
-    val state: StateFlow<LibraryStoreState> = merged.asStateFlow()
+    val state: StateFlow<LibraryState> = merged.asStateFlow()
 
     init {
         val folders = listOf(environment.dataDirectory, environment.booksDirectory).map { it.absoluteFile }

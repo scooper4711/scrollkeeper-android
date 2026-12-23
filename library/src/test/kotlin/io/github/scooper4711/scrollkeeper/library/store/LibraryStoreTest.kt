@@ -41,7 +41,7 @@ class LibraryStoreTest {
     @Test
     fun `a store that hasn't started shows nothing`() = runTest {
         val state = harness().makeStore().state.value
-        assertEquals(LibraryStoreState(), state)
+        assertEquals(LibraryState(), state)
         assertFalse(state.isLoaded || state.isSignedIn || state.artwork.isRunning)
     }
 

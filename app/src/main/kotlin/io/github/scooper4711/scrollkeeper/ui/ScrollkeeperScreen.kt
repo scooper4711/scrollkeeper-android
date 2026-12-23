@@ -26,15 +26,10 @@ import io.github.scooper4711.scrollkeeper.screens.Page
 import io.github.scooper4711.scrollkeeper.screens.WindowLayout
 import kotlinx.coroutines.launch
 
-/** The app: its library, or that it can't read one yet. */
+/** The app on its library. */
 @Composable
-fun ScrollkeeperScreen(library: OpenLibrary?) {
-    if (library == null) {
-        NoLibraryYet()
-    } else {
-        CompositionLocalProvider(LocalCovers provides library.covers) { Pages(library.browser) }
-    }
-}
+fun ScrollkeeperScreen(library: OpenLibrary) =
+    CompositionLocalProvider(LocalCovers provides library.covers) { Pages(library.browser) }
 
 @Composable
 private fun Pages(browser: LibraryBrowser) {
@@ -57,6 +52,10 @@ private fun Pages(browser: LibraryBrowser) {
     }
     OpenSheet(place.sheet, browser)
     Notices(browser)
+    val frame by browser.frame.collectAsStateWithLifecycle()
+    val downloads by browser.downloads.collectAsStateWithLifecycle()
+    // The demo's downloads end with the app, so they show no notification.
+    AskForNotifications(isDownloading = downloads.canCancelAll && !frame.isDemo)
 }
 
 /** Opening and sharing end in a message when no app takes the file. */

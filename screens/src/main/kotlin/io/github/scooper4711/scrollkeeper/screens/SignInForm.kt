@@ -1,5 +1,6 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

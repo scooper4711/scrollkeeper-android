@@ -1,5 +1,9 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.store.ArtworkProgress
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
+import io.github.scooper4711.scrollkeeper.library.store.SyncProgress
+
 /** One line of the status bar (`SyncStatusBar`). */
 data class StatusLine(
     val text: String,

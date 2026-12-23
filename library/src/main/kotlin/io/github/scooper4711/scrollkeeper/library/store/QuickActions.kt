@@ -16,7 +16,7 @@ data class QuickActions(
     val isUpdate: Boolean = false
 ) {
     companion object {
-        /** The quick actions for `title`, given the books on this device by edition (`LibraryStoreState.books`). */
+        /** The quick actions for `title`, given the books on this device by edition (`LibraryState.books`). */
         fun of(title: LibraryTitle, books: Map<String, BookOnDevice>): QuickActions {
             val editions = title.editions.filter(::isQuickDownloadable)
                 .sortedWith(compareBy(::downloadPreference, { it.entitlement.source.ordinal }))

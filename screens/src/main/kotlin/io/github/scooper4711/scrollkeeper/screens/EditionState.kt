@@ -2,6 +2,8 @@ package io.github.scooper4711.scrollkeeper.screens
 
 import io.github.scooper4711.scrollkeeper.library.downloads.JobState
 import io.github.scooper4711.scrollkeeper.library.models.Edition
+import io.github.scooper4711.scrollkeeper.library.store.BookOnDevice
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import java.io.File
 import java.util.Locale
 

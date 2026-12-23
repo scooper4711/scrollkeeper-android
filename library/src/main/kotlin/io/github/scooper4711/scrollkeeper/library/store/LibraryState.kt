@@ -15,7 +15,7 @@ import java.time.Instant
  *
  * `titles` keeps its instances while nothing about them changed, so comparing two states is cheap.
  */
-data class LibraryStoreState(
+data class LibraryState(
     /** True once the stored library and the account have been read. */
     val isLoaded: Boolean = false,
     /** Every title, in any order. */
