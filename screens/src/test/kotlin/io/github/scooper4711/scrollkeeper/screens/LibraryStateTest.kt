@@ -1,6 +1,5 @@
 package io.github.scooper4711.scrollkeeper.screens
 
-import io.github.scooper4711.scrollkeeper.library.stored.DownloadState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,12 +15,6 @@ class LibraryStateTest {
         val downloads = SampleLibrary.library(books = books).downloads()
         assertEquals(setOf(SampleLibrary.RULEBOOK, SampleLibrary.MAP), downloads.downloaded)
         assertEquals(setOf(SampleLibrary.RULEBOOK), downloads.outdated)
-    }
-
-    @Test
-    fun aDownloadIsPendingWhileItRunsOrWaits() {
-        val pending = DownloadState.entries.filter { SampleLibrary.job("map", it).isPending }
-        assertEquals(listOf(DownloadState.Waiting, DownloadState.Running), pending)
     }
 
     @Test

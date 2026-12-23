@@ -22,7 +22,7 @@ class PreviewLibraryTest {
         val editions = library.titles.flatMap { title -> title.editions.map { it.id } }
         assertEquals(10, library.titles.size)
         assertEquals(editions.distinct(), editions)
-        assertTrue(editions.containsAll(library.books.keys + library.jobs.map { it.download.packageID }))
+        assertTrue(editions.containsAll(library.books.keys + library.jobs.map { it.packageID }))
     }
 
     @Test
@@ -50,9 +50,9 @@ class PreviewLibraryTest {
     fun aDownloadWaitsOnceAndCanBeCanceled() {
         preview.download("tales")
         preview.download("tales")
-        assertEquals(1, library.jobs.count { it.download.packageID == "tales" })
+        assertEquals(1, library.jobs.count { it.packageID == "tales" })
         preview.cancelAllDownloads()
-        assertEquals(listOf(SampleTitles.DECK_PDF), library.jobs.map { it.download.packageID })
+        assertEquals(listOf(SampleTitles.DECK_PDF), library.jobs.map { it.packageID })
         preview.retryDownload(SampleTitles.DECK_PDF)
         assertTrue(library.jobs.isEmpty() && SampleTitles.DECK_PDF in library.books)
     }

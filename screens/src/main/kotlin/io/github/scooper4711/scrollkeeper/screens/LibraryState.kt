@@ -1,11 +1,10 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.downloads.DownloadJob
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.query.LibraryDownloads
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
-import io.github.scooper4711.scrollkeeper.library.stored.DownloadState
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
-import io.github.scooper4711.scrollkeeper.library.stored.QueuedDownload
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
 import java.io.File
 import java.time.Instant
@@ -57,13 +56,6 @@ data class LibraryState(
 
 /** A downloaded book: its file, or an unpacked archive's files, the book itself first. */
 data class BookOnDevice(val files: List<File>, val isOutdated: Boolean = false)
-
-/** One download of the queue. `fraction` is how much of it has arrived, 0 to 1, while it runs. */
-data class DownloadJob(val download: QueuedDownload, val fraction: Float = 0f) {
-    /** True while the download is running or waiting for its turn. */
-    val isPending: Boolean
-        get() = download.state == DownloadState.Running || download.state == DownloadState.Waiting
-}
 
 /** Whether there is a Paizo account to read the library of. */
 sealed interface AccountState {

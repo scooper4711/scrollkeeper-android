@@ -1,13 +1,13 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.downloads.DownloadJob
+import io.github.scooper4711.scrollkeeper.library.downloads.JobState
 import io.github.scooper4711.scrollkeeper.library.models.ClassificationChoice
 import io.github.scooper4711.scrollkeeper.library.models.Entitlement
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
 import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import io.github.scooper4711.scrollkeeper.library.rules.EntitlementGrouper
-import io.github.scooper4711.scrollkeeper.library.stored.DownloadState
-import io.github.scooper4711.scrollkeeper.library.stored.QueuedDownload
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -53,6 +53,5 @@ object SampleLibrary {
     fun book(vararg names: String, isOutdated: Boolean = false) =
         BookOnDevice(names.map { File("/books/$it") }, isOutdated)
 
-    fun job(packageID: String, state: DownloadState, failure: String = "", fraction: Float = 0f) =
-        DownloadJob(QueuedDownload(packageID, "title", "Name of $packageID", state, failure), fraction)
+    fun job(packageID: String, state: JobState) = DownloadJob(packageID, "title", "Name of $packageID", state)
 }

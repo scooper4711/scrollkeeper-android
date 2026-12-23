@@ -1,11 +1,11 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.downloads.JobState
 import io.github.scooper4711.scrollkeeper.library.models.ClassificationChoice
 import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
 import io.github.scooper4711.scrollkeeper.library.query.LibraryFacets
-import io.github.scooper4711.scrollkeeper.library.stored.DownloadState
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
 import java.time.Instant
 import kotlin.test.Test
@@ -76,9 +76,9 @@ class DetailsStateTest {
     fun anEditionOffersWhatItsDownloadAllows() {
         val library = SampleLibrary.library()
         assertEquals(EditionControls.NotDownloaded, edition("rules-pdf", library).controls)
-        val waiting = library.copy(jobs = listOf(SampleLibrary.job("rules-pdf", DownloadState.Waiting)))
+        val waiting = library.copy(jobs = listOf(SampleLibrary.job("rules-pdf", JobState.Waiting)))
         assertEquals(EditionControls.Waiting, edition("rules-pdf", waiting).controls)
-        val half = SampleLibrary.job("rules-pdf", DownloadState.Running, fraction = 0.5f)
+        val half = SampleLibrary.job("rules-pdf", JobState.InProgress(0.5))
         val running = library.copy(jobs = listOf(half))
         assertEquals(EditionControls.Running(0.5f), edition("rules-pdf", running).controls)
         val none = SampleLibrary.titles(entitlements = listOf(SampleLibrary.entitlement("none", "Sample", "S", "")))
@@ -125,8 +125,8 @@ class DetailsStateTest {
     @Test
     fun aDownloadThatStoppedSaysWhy() {
         val jobs = listOf(
-            SampleLibrary.job("rules-pdf", DownloadState.Interrupted),
-            SampleLibrary.job("rules-epub", DownloadState.Failed, "Paizo said no.")
+            SampleLibrary.job("rules-pdf", JobState.Interrupted),
+            SampleLibrary.job("rules-epub", JobState.Failed("Paizo said no."))
         )
         val library = SampleLibrary.library().copy(jobs = jobs)
         assertEquals("The download was interrupted and will resume.", edition("rules-pdf", library).notes.single().text)
@@ -137,10 +137,10 @@ class DetailsStateTest {
     @Test
     fun theDownloadsListSaysWhatEachOneDoes() {
         val jobs = listOf(
-            SampleLibrary.job("a", DownloadState.Running, fraction = 0.25f),
-            SampleLibrary.job("b", DownloadState.Waiting),
-            SampleLibrary.job("c", DownloadState.Interrupted),
-            SampleLibrary.job("d", DownloadState.Failed, "Paizo said no.")
+            SampleLibrary.job("a", JobState.InProgress(0.25)),
+            SampleLibrary.job("b", JobState.Waiting),
+            SampleLibrary.job("c", JobState.Interrupted),
+            SampleLibrary.job("d", JobState.Failed("Paizo said no."))
         )
         val list = DownloadsState.of(LibraryState(jobs = jobs))
         assertEquals("Downloads, 2 in progress", list.buttonName)
@@ -155,6 +155,31 @@ class DetailsStateTest {
         assertEquals("Up to 5 files download at a time; the rest wait.", list.note)
         assertEquals("Downloads", DownloadsState().buttonName)
         assertFalse(DownloadsState().canCancelAll)
+    }
+
+    @Test
+    fun aDownloadWithoutANetworkSaysSoAndCanBeCanceled() {
+        val library = SampleLibrary.library().copy(
+            jobs = listOf(SampleLibrary.job("rules-pdf", JobState.WaitingForNetwork))
+        )
+        val list = DownloadsState.of(library)
+        val row = list.rows.single()
+        assertEquals("Waiting for the network", row.status)
+        assertEquals("", row.retryLabel)
+        assertEquals("Cancel this download", row.endLabel)
+        assertTrue(list.canCancelAll)
+        val edition = edition("rules-pdf", library)
+        assertEquals(EditionControls.Waiting, edition.controls)
+        assertEquals("The download goes on when the network is back.", edition.notes.single().text)
+    }
+
+    @Test
+    fun anInterruptedDownloadIsTriedAgainOrTakenOffTheList() {
+        val list = DownloadsState.of(LibraryState(jobs = listOf(SampleLibrary.job("a", JobState.Interrupted))))
+        val row = list.rows.single()
+        assertEquals("Interrupted. It resumes when the connection returns or you open Scrollkeeper again.", row.status)
+        assertEquals("Remove from the list", row.endLabel)
+        assertFalse(list.canCancelAll)
     }
 
     @Test

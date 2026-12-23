@@ -1,7 +1,7 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.downloads.JobState
 import io.github.scooper4711.scrollkeeper.library.models.Edition
-import io.github.scooper4711.scrollkeeper.library.stored.DownloadState
 import java.io.File
 import java.util.Locale
 
@@ -51,22 +51,22 @@ data class EditionState(
     companion object {
         internal fun of(edition: Edition, library: LibraryState, formats: DayFormats): EditionState {
             val book = library.books[edition.id] ?: BookOnDevice(emptyList())
-            val job = library.jobs.firstOrNull { it.download.packageID == edition.id }
+            val job = library.jobs.firstOrNull { it.packageID == edition.id }
             val files = book.files.map(::BookFile)
             return EditionState(
                 packageID = edition.id,
                 label = edition.label,
                 caption = caption(edition, formats),
-                controls = controls(edition, book, job),
-                notes = notes(book, job),
+                controls = controls(edition, book, job?.state),
+                notes = notes(book, job?.state),
                 files = if (edition.isUnpackedArchive) files else emptyList()
             )
         }
 
-        private fun controls(edition: Edition, book: BookOnDevice, job: DownloadJob?): EditionControls = when {
+        private fun controls(edition: Edition, book: BookOnDevice, job: JobState?): EditionControls = when {
             !edition.entitlement.hasFile -> EditionControls.NotAvailable
-            job?.download?.state == DownloadState.Running -> EditionControls.Running(job.fraction)
-            job?.download?.state == DownloadState.Waiting -> EditionControls.Waiting
+            job is JobState.InProgress -> EditionControls.Running(job.fraction.toFloat())
+            job?.isPending == true -> EditionControls.Waiting
             book.files.isEmpty() -> EditionControls.NotDownloaded
             edition.isUnpackedArchive -> EditionControls.Downloaded(book.isOutdated, null, canOpen = false)
             else -> EditionControls.Downloaded(
@@ -74,11 +74,12 @@ data class EditionState(
             )
         }
 
-        private fun notes(book: BookOnDevice, job: DownloadJob?): List<EditionNote> = listOfNotNull(
+        private fun notes(book: BookOnDevice, job: JobState?): List<EditionNote> = listOfNotNull(
             EditionNote("Paizo updated this file after you downloaded it.").takeIf { book.isOutdated },
-            when (job?.download?.state) {
-                DownloadState.Interrupted -> EditionNote("The download was interrupted and will resume.")
-                DownloadState.Failed -> EditionNote(job.download.failure, isFailure = true)
+            when (job) {
+                JobState.WaitingForNetwork -> EditionNote("The download goes on when the network is back.")
+                JobState.Interrupted -> EditionNote("The download was interrupted and will resume.")
+                is JobState.Failed -> EditionNote(job.message, isFailure = true)
                 else -> null
             }
         )

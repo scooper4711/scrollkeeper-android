@@ -1,6 +1,8 @@
 package io.github.scooper4711.scrollkeeper.screens
 
-import io.github.scooper4711.scrollkeeper.library.stored.DownloadState
+import io.github.scooper4711.scrollkeeper.library.downloads.DownloadJob
+import io.github.scooper4711.scrollkeeper.library.downloads.DownloadPace
+import io.github.scooper4711.scrollkeeper.library.downloads.JobState
 
 /** One download in the list: its bar or its state in words, and its buttons (`DownloadJobRow`). */
 data class DownloadRow(
@@ -20,29 +22,34 @@ data class DownloadRow(
         get() = if (isPending) "Cancel this download" else "Remove from the list"
 
     companion object {
-        private const val INTERRUPTED = "Interrupted. It resumes by itself when the connection returns."
+        private const val INTERRUPTED = "Interrupted. It resumes when the connection returns or you open " +
+            "Scrollkeeper again."
 
         internal fun of(job: DownloadJob): DownloadRow {
-            val state = job.download.state
+            val state = job.state
             return DownloadRow(
-                packageID = job.download.packageID,
-                name = job.download.name,
-                progress = if (state == DownloadState.Running) Progress.Known(job.fraction) else Progress.None,
+                packageID = job.packageID,
+                name = job.name,
+                progress = progress(state),
                 status = when (state) {
-                    DownloadState.Running -> ""
-                    DownloadState.Waiting -> "Waiting"
-                    DownloadState.Interrupted -> INTERRUPTED
-                    DownloadState.Failed -> job.download.failure
+                    is JobState.InProgress -> ""
+                    JobState.Waiting -> "Waiting"
+                    JobState.WaitingForNetwork -> "Waiting for the network"
+                    JobState.Interrupted -> INTERRUPTED
+                    is JobState.Failed -> state.message
                 },
-                isFailure = state == DownloadState.Failed,
+                isFailure = state is JobState.Failed,
                 retryLabel = when {
-                    job.isPending -> ""
-                    state == DownloadState.Interrupted -> "Resume"
+                    state.isPending -> ""
+                    state == JobState.Interrupted -> "Resume"
                     else -> "Retry"
                 },
-                isPending = job.isPending
+                isPending = state.isPending
             )
         }
+
+        private fun progress(state: JobState): Progress =
+            if (state is JobState.InProgress) Progress.Known(state.fraction.toFloat()) else Progress.None
     }
 }
 
@@ -59,12 +66,9 @@ data class DownloadsState(val rows: List<DownloadRow> = emptyList()) {
         get() = if (pendingCount > 0) "Downloads, $pendingCount in progress" else "Downloads"
 
     val note: String
-        get() = "Up to $AT_A_TIME files download at a time; the rest wait."
+        get() = "Up to ${DownloadPace.MAXIMUM_AT_ONCE} files download at a time; the rest wait."
 
     companion object {
-        /** At most this many downloads run at once, to go easy on the store's servers. */
-        const val AT_A_TIME = 5
-
         internal fun of(library: LibraryState) = DownloadsState(library.jobs.map(DownloadRow::of))
     }
 }

@@ -1,9 +1,9 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.downloads.JobState
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibraryQuery
 import io.github.scooper4711.scrollkeeper.library.query.LibraryScope
-import io.github.scooper4711.scrollkeeper.library.stored.DownloadState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,7 +53,7 @@ class LibraryBrowserTest {
     @Test
     fun aStepOfADownloadLeavesTheListAlone() = browsing { browser ->
         val before = browser.catalog.value
-        library.value = library.value.copy(jobs = listOf(SampleLibrary.job("rules-pdf", DownloadState.Running)))
+        library.value = library.value.copy(jobs = listOf(SampleLibrary.job("rules-pdf", JobState.InProgress(0.0))))
         assertSame(before, browser.catalog.value)
         assertEquals(1, browser.downloads.value.pendingCount)
     }
