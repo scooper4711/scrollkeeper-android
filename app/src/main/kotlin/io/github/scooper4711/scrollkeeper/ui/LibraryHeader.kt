@@ -49,7 +49,9 @@ const val SCOPE_BUTTON = "scope-button"
 @Composable
 internal fun LibraryHeader(browser: LibraryBrowser, opensScopes: Boolean) {
     Column(Modifier.fillMaxWidth()) {
-        SearchField(browser, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+        // Where the parts of the library don't stand beside it there is no room for all that is searched.
+        val prompt = stringResource(if (opensScopes) R.string.search_prompt_short else R.string.search_prompt)
+        SearchField(browser, prompt, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { ScopeTitle(browser, opensScopes) }
             FilterButton(browser)
@@ -60,7 +62,7 @@ internal fun LibraryHeader(browser: LibraryBrowser, opensScopes: Boolean) {
 }
 
 @Composable
-private fun SearchField(browser: LibraryBrowser, modifier: Modifier) {
+private fun SearchField(browser: LibraryBrowser, prompt: String, modifier: Modifier) {
     // Read on the main thread at once, so a key shows in the frame it was typed in.
     val query by browser.query.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
     val focus = LocalFocusManager.current
@@ -68,7 +70,7 @@ private fun SearchField(browser: LibraryBrowser, modifier: Modifier) {
         value = query.searchText,
         onValueChange = browser::search,
         modifier = modifier.testTag(SEARCH_FIELD),
-        label = { Text(stringResource(R.string.search_prompt)) },
+        label = { Text(prompt) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
             if (query.searchText.isNotEmpty()) {

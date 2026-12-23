@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The library: LibraryWindow, SidebarView, FilterPanel, DownloadsButton and LibraryPlaceholders. -->
 <resources>
+    <string name="search_prompt_short">Search titles</string>
     <string name="search_prompt">Title, author, SKU, series or tag</string>
     <string name="clear_search">Clear the search</string>
     <string name="choose_scope">Choose what the library shows</string>
