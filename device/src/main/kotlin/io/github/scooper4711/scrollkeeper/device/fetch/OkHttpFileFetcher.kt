@@ -90,7 +90,11 @@ class OkHttpFileFetcher internal constructor(
         compareChecksum(download)
     }
 
-    override fun discard(partial: File) = PartialFile(partial).clear()
+    override fun discard(partial: File) = try {
+        PartialFile(partial).clear()
+    } catch (_: IOException) {
+        // Nobody waits for this file any more. What stays is overwritten when the book is asked for again.
+    }
 
     private fun secureUrl(link: DownloadLink): HttpUrl {
         val url = link.address.toHttpUrlOrNull()
@@ -204,6 +208,7 @@ class OkHttpFileFetcher internal constructor(
     }
 
     /** MD5 is what the stores publish. It finds a damaged file; nothing here relies on it against an attacker. */
+    @Suppress("kotlin:S4790")
     private fun md5(file: File): String {
         val digest = MessageDigest.getInstance("MD5")
         file.inputStream().use { input ->

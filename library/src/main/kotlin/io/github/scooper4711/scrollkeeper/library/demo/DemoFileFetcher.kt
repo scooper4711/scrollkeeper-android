@@ -24,6 +24,7 @@ class DemoFileFetcher(private val duration: Duration = 8.seconds) : FileFetcher 
         partial.writeBytes(samplePdf)
     }
 
+    @Suppress("kotlin:S899") // What stays goes with the demo's folder when the demo is left.
     override fun discard(partial: File) {
         partial.delete()
     }
