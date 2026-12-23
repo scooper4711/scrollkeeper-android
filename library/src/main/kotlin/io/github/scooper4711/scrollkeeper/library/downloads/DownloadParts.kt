@@ -20,8 +20,11 @@ fun interface EditionLookup {
 fun interface LinkSource {
     /**
      * A link made now: one is asked for at every start of a file, since a link expires. Throws `ConnectionLost` when
-     * the store couldn't be reached. Anything else it throws ends the download as failed, with the error's message
-     * shown to the user: a refusal by the store, such as a rejected sign-in, is never tried again by itself.
+     * the store couldn't be reached, and for nothing else: only that is tried again without the user.
+     *
+     * Anything else it throws ends the download as failed, with the error's message shown to the user. So a store
+     * whose account was refused answers with its sign-in error, without sending the password again, and no run
+     * comes back to it: only the user's Retry does.
      */
     suspend fun link(edition: Edition): DownloadLink
 }

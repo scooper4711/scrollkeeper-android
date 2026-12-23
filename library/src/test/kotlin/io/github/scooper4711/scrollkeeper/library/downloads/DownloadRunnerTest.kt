@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.io.TempDir
@@ -84,6 +85,28 @@ class DownloadRunnerTest {
 
         assertEquals(listOf<JobState>(JobState.Failed(rejected)), runner.states())
         assertTrue(harness.fetcher.links.isEmpty())
+    }
+
+    /** Work that starts without the user never asks again with an account the store refused. */
+    @Test
+    fun aRejectedSignInIsAskedOncePerFileAndNeverAgainByARun() = runTest {
+        val runner = runner()
+        val rejected = "Signing in failed: Paizo did not accept the email and password."
+        val scenarios = (1..3).map(harness::scenario)
+        scenarios.forEach { harness.links.fail(it.editions[0], IllegalStateException(rejected)) }
+        scenarios.forEach { runner.add(it.editions[0], it) }
+
+        assertEquals(RunOutcome.Done, runner.run())
+        assertEquals(0, currentTime)
+        assertEquals(List<JobState>(3) { JobState.Failed(rejected) }, runner.states())
+        assertEquals(3, harness.links.asked.size)
+
+        // Neither a later run nor opening the app goes back to the store with it.
+        assertEquals(RunOutcome.Done, runner.run())
+        runner.resume()
+        assertFalse(runner.hasUnfinished())
+        assertEquals(3, harness.links.asked.size)
+        assertEquals(1, harness.starter.starts)
     }
 
     @Test
