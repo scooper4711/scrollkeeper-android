@@ -177,7 +177,8 @@ class LibrarySessionTest {
     fun `the demo's folder must be its own`() = runTest {
         val harness = StoreHarness(this, temporary, account = null)
         harness.makeStore()
-        for (folder in listOf(temporary, harness.data, harness.books)) {
+        val inside = listOf(File(harness.data, "Demo"), File(harness.books, "Samples/Demo"))
+        for (folder in listOf(temporary, harness.data, harness.books) + inside) {
             assertFailsWith<IllegalArgumentException> { LibrarySession(harness.environment, DemoSetup(folder)) }
         }
     }

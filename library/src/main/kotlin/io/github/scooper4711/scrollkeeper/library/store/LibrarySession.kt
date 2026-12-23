@@ -56,7 +56,8 @@ class LibrarySession(private val environment: LibraryEnvironment, private val de
     init {
         val folders = listOf(environment.dataDirectory, environment.booksDirectory).map { it.absoluteFile }
         val demoFolder = demo.directory.absoluteFile
-        require(folders.none { it.startsWith(demoFolder) }) { "The demo needs a folder of its own." }
+        val isApart = folders.none { it.startsWith(demoFolder) || demoFolder.startsWith(it) }
+        require(isApart) { "The demo needs a folder of its own." }
         scope.launch { shown.collectLatest { store -> store.state.collect { merged.value = it } } }
     }
 
