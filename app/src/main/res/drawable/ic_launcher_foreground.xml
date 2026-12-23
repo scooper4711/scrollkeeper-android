@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open scroll with lines of writing between two rolled ends, and a twenty-sided die in front of it: the idea of
+     the Apple app's icon, drawn anew for this size. All of it is inside the safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The sheet. -->
+    <path android:fillColor="#F3E6C0" android:pathData="M36,32 H72 V76 H36 Z" />
+    <!-- The knobs of the rods, then the rolled ends. -->
+    <path
+        android:fillColor="#8F5B2C"
+        android:pathData="M28,29.5 H80 V34.5 H28 Z M28,73.5 H80 V78.5 H28 Z" />
+    <path
+        android:fillColor="#FBF1D3"
+        android:pathData="M35,27.5 H73 A4.5,4.5 0 0 1 73,36.5 H35 A4.5,4.5 0 0 1 35,27.5 Z" />
+    <path
+        android:fillColor="#D9C28A"
+        android:pathData="M35,71.5 H73 A4.5,4.5 0 0 1 73,80.5 H35 A4.5,4.5 0 0 1 35,71.5 Z" />
+    <!-- The writing. -->
+    <path
+        android:pathData="M42,43 H64 M42,49.5 H66 M42,56 H52 M42,62.5 H50"
+        android:strokeWidth="2.6"
+        android:strokeColor="#8A7346"
+        android:strokeLineCap="round" />
+    <!-- The die: a hexagon, its front face and the edges between them. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M65,49 L77,56 V70 L65,77 L53,70 V56 Z" />
+    <path android:fillColor="#DDE2FA" android:pathData="M65,55 L72,67 H58 Z" />
+    <path
+        android:pathData="M65,49 L77,56 V70 L65,77 L53,70 V56 Z M65,55 L72,67 H58 Z
+            M65,49 V55 M77,56 L65,55 L53,56 M77,56 L72,67 L77,70 M53,56 L58,67 L53,70 M72,67 L65,77 L58,67"
+        android:strokeWidth="1.5"
+        android:strokeColor="#2A2F6B"
+        android:strokeLineJoin="round" />
+</vector>
