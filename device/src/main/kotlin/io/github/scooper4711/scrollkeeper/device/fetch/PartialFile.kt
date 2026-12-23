@@ -1,6 +1,7 @@
 package io.github.scooper4711.scrollkeeper.device.fetch
 
 import java.io.File
+import java.nio.file.Files
 
 /**
  * A download as far as it has arrived, with the server's tag for the file beside it. The tag is what lets a later try
@@ -29,9 +30,10 @@ internal class PartialFile(val file: File) {
         if (tag.startsWith('"') && tag.length <= LONGEST_TAG) tagFile.writeText(tag)
     }
 
+    /** Throws when one can't be deleted. The tag goes first: bytes that stay without it are never gone on from. */
     fun clear() {
-        file.delete()
-        tagFile.delete()
+        Files.deleteIfExists(tagFile.toPath())
+        Files.deleteIfExists(file.toPath())
     }
 
     private companion object {
