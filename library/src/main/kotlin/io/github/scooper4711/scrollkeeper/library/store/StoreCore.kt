@@ -53,6 +53,8 @@ internal class StoreCore(val environment: LibraryEnvironment) {
         snapshot = repository.load()
         settings = repository.loadSettings()
         checkLog = repository.loadUpdateChecks()
+        // A list that is gone or unreadable is not known to its end, whatever was noted when it was.
+        if (!repository.hasCatalog) markKnownToTheEnd(false)
         val unreadable = repository.unreadableFiles
         show {
             it.copy(
