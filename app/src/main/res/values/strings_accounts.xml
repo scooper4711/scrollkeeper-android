@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The accounts and the settings: AccountSection, AccountSignInForm, StoreAccount and SettingsView. -->
+<resources>
+    <string name="accounts">Accounts</string>
+    <string name="paizo_library_account">Paizo Library Account</string>
+    <string name="sign_in_item">Sign In&#8230;</string>
+    <string name="update_password">Update Password&#8230;</string>
+    <string name="sign_out_item">Sign Out&#8230;</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="sign_out_question">Sign out of your Paizo Library account?</string>
+    <string name="sign_out_message">Your email address and password and your Paizo titles are removed from this device, with their covers and summaries. Your tags, the types and games you chose, and the files you downloaded stay.</string>
+    <string name="account_footnote">The password is kept encrypted on this device and is only sent to store.paizo.com.</string>
+
+    <string name="sign_in_title">Sign In to Paizo Library</string>
+    <string name="email_address">Email Address</string>
+    <string name="password">Password</string>
+    <string name="sign_in">Sign In</string>
+    <string name="signing_in">Signing in</string>
+
+    <string name="settings">Settings</string>
+    <string name="downloaded_files">Downloaded Files</string>
+    <string name="downloaded_files_note">Downloads are kept on this device, inside Scrollkeeper. If you remove the app, they are removed too. To put a copy elsewhere, use Share in a title\'s details.</string>
+    <string name="updated_files">Updated Files</string>
+    <string name="last_checked">Last checked</string>
+    <string name="updated_files_note">Scrollkeeper asks Paizo whether a downloaded file has been updated when you open its title, and for a few others each day. An updated file is marked so you can download it again.</string>
+</resources>
