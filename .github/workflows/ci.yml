@@ -39,8 +39,8 @@ jobs:
       - name: Check that no module is over 5,000 lines of code, or its ceiling
         run: make code-lines
 
-      - name: Test the library, with coverage and code limits
-        run: ./gradlew :library:check --console=plain
+      - name: Test the library and the screens, with coverage and code limits
+        run: ./gradlew :library:check :screens:check --console=plain
 
       # Sonar reads the coverage of the modules the build holds to a gate, as JaCoCo's XML; the folders are kept.
       - name: Keep the coverage for SonarCloud
@@ -49,6 +49,7 @@ jobs:
           name: coverage
           path: |
             library/build/reports/jacoco/test/jacocoTestReport.xml
+            screens/build/reports/jacoco/test/jacocoTestReport.xml
           if-no-files-found: error
 
       - name: Keep the reports of a failed run
@@ -58,6 +59,7 @@ jobs:
           name: reports
           path: |
             library/build/reports
+            screens/build/reports
           if-no-files-found: ignore
 
   sonar:
