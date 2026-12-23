@@ -2,6 +2,7 @@ package io.github.scooper4711.scrollkeeper.library.paizo
 
 import io.github.scooper4711.scrollkeeper.library.models.Entitlement
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
+import io.github.scooper4711.scrollkeeper.library.store.BuiltInTitles
 
 /** A file that can be requested from its store's download API. */
 data class RemoteFile(
@@ -20,7 +21,7 @@ data class RemoteFile(
         filePath = entitlement.filePath,
         customerID = entitlement.customerID,
         source = entitlement.source,
-        isPublic = entitlement.packageID.startsWith(BUILT_IN_PREFIX)
+        isPublic = entitlement in BuiltInTitles
     )
 
     val isAvailable: Boolean
@@ -39,9 +40,4 @@ data class RemoteFile(
 
     /** Without the path, which can be a signed address, and the customer. */
     override fun toString(): String = "RemoteFile($displayName)"
-
-    private companion object {
-        /** The start of a built-in title's package ID, which no package from Paizo has. */
-        const val BUILT_IN_PREFIX = "builtin-"
-    }
 }
