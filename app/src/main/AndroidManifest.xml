@@ -3,6 +3,7 @@
 
     <!-- A backup holds what the user entered and no store can give back, and nothing else: see the two files. -->
     <application
+        android:name=".ScrollkeeperApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
