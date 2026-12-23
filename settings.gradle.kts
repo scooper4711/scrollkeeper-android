@@ -17,4 +17,8 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "scrollkeeper-android"
-include(":library", ":screens")
+include(":library", ":screens", ":app")
+
+// What the Tableside Toolkit's Android apps share, built as part of this build with this build's versions.
+include(":kit-about-compose")
+project(":kit-about-compose").projectDir = file("kit/about-compose")

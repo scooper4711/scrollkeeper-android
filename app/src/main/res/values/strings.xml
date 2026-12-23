@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words that never change. What depends on the library is the screens module's. -->
+<resources>
+    <string name="app_name">Scrollkeeper</string>
+</resources>
