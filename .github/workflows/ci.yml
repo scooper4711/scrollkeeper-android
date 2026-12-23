@@ -42,6 +42,12 @@ jobs:
       - name: Test the library, with coverage and code limits
         run: ./gradlew :library:check --console=plain
 
+      # The fetcher's tests run on the JVM, against a server on the runner itself; no emulator.
+      - name: Test the device module with coverage, its code limits, Lint and a build
+        run: >-
+          ./gradlew :device:codeLimits :device:createDebugUnitTestCoverageReport :device:lintDebug
+          :device:assembleDebug :device:assembleDebugAndroidTest --console=plain
+
       # Sonar reads the coverage of the modules the build holds to a gate, as JaCoCo's XML; the folders are kept.
       - name: Keep the coverage for SonarCloud
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -49,6 +55,7 @@ jobs:
           name: coverage
           path: |
             library/build/reports/jacoco/test/jacocoTestReport.xml
+            device/build/reports/coverage/test/debug/report.xml
           if-no-files-found: error
 
       - name: Keep the reports of a failed run
@@ -58,6 +65,7 @@ jobs:
           name: reports
           path: |
             library/build/reports
+            device/build/reports
           if-no-files-found: ignore
 
   sonar:

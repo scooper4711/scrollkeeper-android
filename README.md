@@ -18,7 +18,7 @@ git submodule update --init   # tabletop-kit-android, in kit/
 brew install openjdk@21
 
 make test   # the unit tests, on this Mac
-make check  # what CI runs: tests, coverage and code limits
+make check  # what CI runs: tests, coverage, code limits, Lint and a build of the Android library
 make limits # the code limits alone: the Swift apps' SwiftLint limits, through detekt
 make hooks  # run make limits before each commit that has Kotlin in it
 ```
