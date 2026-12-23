@@ -39,6 +39,12 @@ class LibrarySortTest {
     }
 
     @Test
+    fun `signs come before digits and letters, as in the Finder`() {
+        val titles = arrayOf(title("Core Rules"), title("Core: Rules"), title("Core 2"), title("Core"))
+        assertEquals(listOf("Core", "Core 2", "Core Rules", "Core: Rules"), order(SortKey.Title, *titles))
+    }
+
+    @Test
     fun `the title breaks a tie, in the same direction either way`() {
         val titles = arrayOf(
             title("C", author = "Zed"), title("B", author = "Ann"), title("A", author = "Ann")

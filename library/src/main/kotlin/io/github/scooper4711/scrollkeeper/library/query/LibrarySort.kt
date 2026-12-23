@@ -39,12 +39,16 @@ data class LibrarySort(val key: SortKey = SortKey.Title, val direction: SortDire
     private class Entry(val title: LibraryTitle, val value: SortValue, val titleValue: SortValue)
 }
 
-/** A number, or a text in a form whose plain order is the one people expect: no case, no accents, "2" before "10". */
-internal class SortValue private constructor(private val number: Long, private val text: String) :
+/** A number, or a text in the order of names; texts have no number, and numbers no text. */
+internal class SortValue private constructor(private val number: Long, private val text: TextOrder.Key) :
     Comparable<SortValue> {
-    constructor(number: Long) : this(number, "")
-    constructor(number: Int) : this(number.toLong(), "")
-    constructor(text: String) : this(0, TextOrder.fold(LibraryTitle.naturalSortKey(text)))
+    constructor(number: Long) : this(number, noText)
+    constructor(number: Int) : this(number.toLong(), noText)
+    constructor(text: String) : this(0, TextOrder.Key(text))
 
     override fun compareTo(other: SortValue): Int = compareValuesBy(this, other, { it.number }, { it.text })
+
+    private companion object {
+        val noText = TextOrder.Key("")
+    }
 }
