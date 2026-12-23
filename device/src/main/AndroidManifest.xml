@@ -13,7 +13,10 @@
     <!-- Shows the service's notification in the drawer. A download runs without it too. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <application>
+    <!-- Books come over https only. What a backup holds is the app's to say, so this module says none. -->
+    <application
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
         <!-- WorkManager's own service runs the download job; Android asks for its kind here. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

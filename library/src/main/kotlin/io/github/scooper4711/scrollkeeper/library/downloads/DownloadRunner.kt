@@ -87,14 +87,27 @@ class DownloadRunner(private val parts: DownloadParts, private val io: Coroutine
                 Standing.Finished -> return RunOutcome.Done
                 Standing.Working -> changes.receive()
                 Standing.Stalled -> if (isConnected) {
-                    if (idleTries.ended(board.takeGained()) && board.giveUp()) return RunOutcome.GaveUp
-                    pause(idleTries.pauseSeconds)
-                } else {
-                    idleTries.networkWasAway()
-                    if (!waitForNetwork()) return RunOutcome.NetworkAway.also { board.endRun() }
+                    if (!triesAgain(idleTries)) return RunOutcome.GaveUp
+                } else if (!networkReturns(idleTries)) {
+                    return RunOutcome.NetworkAway
                 }
             }
         }
+    }
+
+    /** False when enough tries in a row brought nothing, and the run gives up. */
+    private suspend fun triesAgain(idleTries: IdleTries): Boolean {
+        if (idleTries.ended(board.takeGained()) && board.giveUp()) return false
+        pause(idleTries.pauseSeconds)
+        return true
+    }
+
+    /** False when the network stayed away, and the run ends. */
+    private suspend fun networkReturns(idleTries: IdleTries): Boolean {
+        idleTries.networkWasAway()
+        if (waitForNetwork()) return true
+        board.endRun()
+        return false
     }
 
     private fun startWaitingFiles(scope: CoroutineScope) {
