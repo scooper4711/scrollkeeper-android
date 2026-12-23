@@ -5,6 +5,7 @@ import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 import io.github.scooper4711.tabletopkit.accounts.Credentials
+import java.io.File
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,6 +51,9 @@ class LibraryStore(environment: LibraryEnvironment) {
     /** Forgets the account and what was fetched with it. The tags, the choices and the books stay. */
     suspend fun signOut(): AccountOutcome = withContext(core.confined) { parts.account.signOut() }
 
+    /** The user looks at the title: the moment to learn whether its downloads are still current. */
+    fun checkForUpdates(titleID: String) = act { parts.updateChecks.check(titleID) }
+
     /** Adds the tag without the spaces around it; an empty one, or one the title has, changes nothing. */
     fun addTag(tag: String, titleID: String) = act { parts.userData.addTag(tag, titleID) }
 
@@ -76,6 +80,12 @@ class LibraryStore(environment: LibraryEnvironment) {
 
     /** The user has read that removing the app removes the books. */
     fun acknowledgeBooksGoWithApp() = act { core.changeSettings { it.copy(knowsBooksGoWithApp = true) } }
+
+    /**
+     * Where the cover of a title is kept; it is there while the state lists the SKU among `covers`. Only names the
+     * file: the app reads and decodes it away from the main thread.
+     */
+    fun coverFile(sku: String): File = core.covers.file(sku)
 
     /** Returns once nothing the store started is under way and everything is saved. */
     suspend fun awaitIdle() = withContext(core.confined) { parts.awaitIdle() }

@@ -28,7 +28,8 @@ class StoreHarness(
     records: List<Map<String, Any?>> = StoreHarness.records
 ) {
     val paizo = FakePaizo()
-    val data = File(temporary, "data")
+    val data = File(temporary, "Library")
+    val books = File(temporary, "Books")
     var credentials: CredentialStore = InMemoryCredentialStore(account)
     var updateCheckPolicy = UpdateCheckPolicy.standard
 
@@ -55,6 +56,7 @@ class StoreHarness(
             provider = PaizoProvider(paizo, credentials, scope.virtualTiming()),
             credentials = credentials,
             dataDirectory = data,
+            booksDirectory = books,
             updateCheckPolicy = updateCheckPolicy,
             builtInTitles = builtInTitles,
             now = { scope.now },

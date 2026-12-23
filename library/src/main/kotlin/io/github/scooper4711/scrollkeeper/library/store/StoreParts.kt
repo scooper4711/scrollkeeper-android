@@ -9,9 +9,16 @@ internal class StoreParts(environment: LibraryEnvironment) {
     val artwork = Artwork(core)
     val userData = UserData(core)
     private val gate = SignInGate(core)
-    val sync = LibrarySync(
-        core, gate, SyncFollowers(afterPage = ::describeTitles, afterListing = {}, afterCompleteSync = {})
+    val sync: LibrarySync = LibrarySync(
+        core,
+        gate,
+        SyncFollowers(
+            afterPage = ::describeTitles,
+            afterListing = { updateChecks.recordListing(it) },
+            afterCompleteSync = { updateChecks.checkDownloads() }
+        )
     )
+    val updateChecks = UpdateChecks(core, gate, sync::startFullSync)
     val account = LibraryAccount(
         core, gate, AccountWork(stop = ::stopAccountWork, forget = artwork::forget, listLibrary = sync::startFullSync)
     )
@@ -26,17 +33,21 @@ internal class StoreParts(environment: LibraryEnvironment) {
 
     /**
      * What happens when the user opens the app: titles without details are described, and an account whose library
-     * has never been fetched to the end gets a full sync.
+     * has never been fetched to the end gets a full sync. A library that is known has its downloads checked.
      */
     fun beginUserSession() {
         artwork.noteOlderVersion()
         describeTitles()
-        if (!core.isKnownToTheEnd) sync.startFullSync()
+        if (core.current.isSignedIn && !core.isKnownToTheEnd) sync.startFullSync() else updateChecks.checkDownloads()
     }
 
     /** Waits for the running sync and artwork fetch, if any, and for what they brought to be saved. */
     suspend fun awaitIdle() {
-        do sync.join() while (core.current.sync.isRunning)
+        // A check can start a sync, and a sync that ends starts a check.
+        do {
+            sync.join()
+            updateChecks.join()
+        } while (core.current.sync.isRunning)
         artwork.join()
         core.awaitSaves()
     }
@@ -45,6 +56,7 @@ internal class StoreParts(environment: LibraryEnvironment) {
     private suspend fun stopAccountWork() {
         sync.cancel()
         artwork.cancel()
+        updateChecks.cancel()
         awaitIdle()
     }
 

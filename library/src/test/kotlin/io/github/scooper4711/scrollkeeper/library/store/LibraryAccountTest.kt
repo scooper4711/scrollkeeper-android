@@ -100,7 +100,7 @@ class LibraryAccountTest {
         val harness = StoreHarness(this, temporary)
         harness.stored().saveTags(mapOf("PZO1E" to listOf("Favorite")))
         val store = harness.makeSyncedStore()
-        val book = File(harness.data, "Files/Kept.pdf").apply { parentFile.mkdirs() }
+        val book = File(harness.books, "Kept.pdf").apply { parentFile.mkdirs() }
         book.writeText("pdf")
 
         store.signOut()

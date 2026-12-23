@@ -80,7 +80,7 @@ class LibraryStoreTest {
     fun `books and covers on this device show in the state`() = runTest {
         val harness = harness()
         harness.stored().saveEntitlements(listOf(book, map))
-        val file = File(harness.data, "Files/Book/Book PDF.pdf").apply { parentFile.mkdirs() }
+        val file = File(harness.books, "Book/Book PDF.pdf").apply { parentFile.mkdirs() }
         file.writeText("%PDF")
         harness.stored().updateDownloads { it.with(book.packageID, DownloadRecord("Book/Book PDF.pdf", START, false)) }
         FileCoverStore(File(harness.data, "Covers")).store(byteArrayOf(1), "PZO2E")
@@ -89,13 +89,14 @@ class LibraryStoreTest {
 
         assertEquals(mapOf(book.packageID to BookOnDevice(listOf(file))), state.books)
         assertEquals(setOf("PZO2E"), state.covers)
+        assertEquals(File(harness.data, "Covers/PZO2E.jpg"), harness.makeStore().coverFile("PZO2E"))
     }
 
     @Test
     fun `a book Paizo has updated since shows as out of date`() = runTest {
         val harness = harness()
         harness.stored().saveEntitlements(listOf(book.copy(dateUpdated = START.plusSeconds(60))))
-        File(harness.data, "Files/Book.pdf").apply { parentFile.mkdirs() }.writeText("%PDF")
+        File(harness.books, "Book.pdf").apply { parentFile.mkdirs() }.writeText("%PDF")
         harness.stored().updateDownloads { it.with(book.packageID, DownloadRecord("Book.pdf", START, false)) }
 
         assertEquals(true, started(harness).state.value.books[book.packageID]?.isOutdated)

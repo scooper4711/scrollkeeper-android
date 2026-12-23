@@ -24,8 +24,10 @@ class LibraryEnvironment(
     val dataDirectory: File,
     /** The one repository of `dataDirectory` in this process, which the downloads share. */
     val repository: LibraryRepository = LibraryRepository(dataDirectory),
+    /** The folder of the downloaded books: the one another app is handed a file from. */
+    val booksDirectory: File = File(dataDirectory, "Books"),
     /** The books on this device. */
-    val shelf: BookShelf = FileBookShelf(File(dataDirectory, "Files"), repository),
+    val shelf: BookShelf = FileBookShelf(booksDirectory, repository),
     /** Cover artwork, one image per SKU. */
     val coversDirectory: File = File(dataDirectory, "Covers"),
     /** How much the app asks Paizo about updated files. */
