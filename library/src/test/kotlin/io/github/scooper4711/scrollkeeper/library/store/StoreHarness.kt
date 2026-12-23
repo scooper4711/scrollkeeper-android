@@ -13,6 +13,7 @@ import io.github.scooper4711.tabletopkit.accounts.CredentialStore
 import io.github.scooper4711.tabletopkit.accounts.Credentials
 import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -39,6 +40,9 @@ internal class StoreHarness(
 
     /** The free titles added to the library; none unless a test asks for them. */
     var builtInTitles: List<BuiltInTitle> = emptyList()
+
+    /** Stands between the store and its dispatcher, for a test that watches every step. */
+    var wrapDispatcher: (CoroutineDispatcher) -> CoroutineDispatcher = { it }
 
     val fetcher = FakeFetcher()
     val network = FakeNetwork()
@@ -77,7 +81,7 @@ internal class StoreHarness(
             updateCheckPolicy = updateCheckPolicy,
             builtInTitles = builtInTitles,
             now = { scope.now },
-            dispatcher = StandardTestDispatcher(scope.testScheduler)
+            dispatcher = wrapDispatcher(StandardTestDispatcher(scope.testScheduler))
         )
         return LibraryStore(environment).also { latest = it }
     }
