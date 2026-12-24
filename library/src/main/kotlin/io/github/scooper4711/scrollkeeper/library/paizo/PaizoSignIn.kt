@@ -16,6 +16,10 @@ internal class PaizoSignIn(private val http: HttpClient, private val endpoints: 
     /**
      * Sends the account, once, and says what Paizo answered. A refused sign-in is no HTTP error: Paizo leads back to
      * its sign-in page instead of on to the account's. No answer, or an error status, is no refusal: it throws.
+     *
+     * Any other page counts as a refusal, also one of an outage that is sent as a success. That costs the user one
+     * sign-in, where an outage page taken for "try again" would send a refused password again and again. The Apple
+     * app has the same rule. It gets narrower only when somebody comes across a real refusal page.
      */
     suspend fun send(account: Credentials): SignInAnswer {
         val fields = listOf(FormField("login_email", account.email), FormField("login_pass", account.password))
