@@ -5,6 +5,7 @@ import io.github.scooper4711.scrollkeeper.library.paizo.LibraryProvider
 import io.github.scooper4711.scrollkeeper.library.paizo.PaizoError
 import io.github.scooper4711.scrollkeeper.library.paizo.RemoteFile
 import io.github.scooper4711.scrollkeeper.library.paizo.SyncPageHandler
+import io.github.scooper4711.tabletopkit.accounts.Credentials
 
 /**
  * The store's library, asked with the kept password only while Paizo hasn't refused it. After a refusal everything
@@ -13,12 +14,28 @@ import io.github.scooper4711.scrollkeeper.library.paizo.SyncPageHandler
  * Only the sign-in form sends a password then, by `checkSignIn`, and what it keeps clears the refusal.
  *
  * The refusal is kept in the settings, as its time alone: the session's own memory of it ends with the process.
+ *
+ * Every call is written out rather than delegated with `by`: one that the interface gains later doesn't compile here
+ * until somebody has decided whether it can send the kept password.
  */
-internal class GuardedProvider(private val core: StoreCore) : LibraryProvider by core.environment.provider {
+internal class GuardedProvider(private val core: StoreCore) : LibraryProvider {
     private val provider = core.environment.provider
 
     /** Counts the accounts that came and went: a refusal that arrives late is the earlier one's. */
     private var accounts = 0
+
+    override val source get() = provider.source
+
+    override val maximumConcurrentDownloads get() = provider.maximumConcurrentDownloads
+
+    /** The form's own: it sends the password just typed. */
+    override suspend fun checkSignIn(account: Credentials) = provider.checkSignIn(account)
+
+    /** The form's own: it sends the password `checkSignIn` accepted. */
+    override suspend fun signIn(account: Credentials) = provider.signIn(account)
+
+    /** Sends nothing. */
+    override suspend fun forgetLibrary() = provider.forgetLibrary()
 
     override suspend fun fetchAll(pagesAtOnce: Int, onPage: SyncPageHandler) =
         guarded { provider.fetchAll(pagesAtOnce, onPage) }
