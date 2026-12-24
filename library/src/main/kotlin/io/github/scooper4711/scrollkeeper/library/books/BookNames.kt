@@ -24,8 +24,14 @@ internal object BookNames {
     private const val MAXIMUM_BYTES = 200
     private val extraFile = TextPattern("""\bmaps?\b|poster|handouts?|\bpawns?\b|\btokens?\b""")
 
-    /** The order of an archive's files: the book before what comes with it, "2" before "10". */
-    val readingOrder: Comparator<File> = compareBy<File> { isExtra(it) }.thenBy(TextOrder) { it.path }
+    /**
+     * An archive's files, all below `folder`: the book before what comes with it, "2" before "10". Each name is looked
+     * at once, not at every comparison, since an archive can hold hundreds.
+     */
+    fun inReadingOrder(files: List<File>, folder: File): List<File> =
+        files.map { Triple(it, isExtra(it), TextOrder.Key(it.path.removePrefix(folder.path))) }
+            .sortedWith(compareBy({ it.second }, { it.third }))
+            .map { it.first }
 
     /**
      * True for a file that comes with the book rather than being it: its interactive maps, poster or handouts. Those
