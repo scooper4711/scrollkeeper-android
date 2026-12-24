@@ -20,6 +20,8 @@ data class AccountsState(
     val isDemo: Boolean = false,
     /** "3 downloads (1.2 GB)", those an earlier account left on this device; empty for none. */
     val formerFiles: String = "",
+    /** False while the library is being listed: until that ends nobody can say what the account lacks. */
+    val canRemoveFormerFiles: Boolean = true,
     /** The same for all downloads on this device. */
     val downloads: String = "",
     /** The words of the button that removes the downloads with the library; empty when there are none. */
@@ -33,6 +35,7 @@ data class AccountsState(
                 val all = library.downloaded
                 of(library.account).copy(
                     formerFiles = formerFiles(library.former),
+                    canRemoveFormerFiles = !library.sync.isRunning,
                     downloads = downloads(all.count, all.bytes),
                     removesDownloads = when (all.count) {
                         0 -> ""

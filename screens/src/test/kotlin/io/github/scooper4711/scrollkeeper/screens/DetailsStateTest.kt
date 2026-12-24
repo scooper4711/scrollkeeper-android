@@ -11,6 +11,7 @@ import io.github.scooper4711.scrollkeeper.library.store.BookOnDevice
 import io.github.scooper4711.scrollkeeper.library.store.DownloadTotal
 import io.github.scooper4711.scrollkeeper.library.store.FormerFiles
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
+import io.github.scooper4711.scrollkeeper.library.store.SyncProgress
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
 import java.io.File
 import java.time.Instant
@@ -231,6 +232,8 @@ class DetailsStateTest {
         assertEquals("1 download (1 KB)", left(1, 5))
         assertEquals("3 downloads (12.3 MB)", left(3, 12_345_678))
         assertEquals("40 downloads (19.0 GB)", left(40, 19_000_000_000))
+        val listing = SampleLibrary.library().copy(sync = SyncProgress(isRunning = true))
+        assertFalse(AccountsState.of(listing).canRemoveFormerFiles)
     }
 
     @Test

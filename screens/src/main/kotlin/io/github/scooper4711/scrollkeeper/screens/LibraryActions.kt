@@ -45,6 +45,9 @@ interface AccountActions {
     /** The user has read that an earlier account left books on this device. */
     fun dismissFormerNotice()
 
+    /** Counts those books again, as the user is asked whether to delete them. */
+    fun recountFormerFiles()
+
     /** Deletes the books an earlier account left on this device. */
     fun removeFormerFiles()
 

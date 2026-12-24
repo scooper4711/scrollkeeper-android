@@ -39,7 +39,9 @@ data class LibrarySettings(
     val view: LibraryView = LibraryView.Covers,
     @Serializable(with = StoredSort::class) val sort: LibrarySort = LibrarySort(),
     /** True once the user has read that removing the app removes the books. */
-    val knowsBooksGoWithApp: Boolean = false
+    val knowsBooksGoWithApp: Boolean = false,
+    /** True until the user has read that an earlier account's downloads are still on this device. */
+    val tellsOfFormerFiles: Boolean = false
 ) {
     fun hasCompletedFullSync(source: LibrarySource): Boolean = source.key in completedFullSync
 

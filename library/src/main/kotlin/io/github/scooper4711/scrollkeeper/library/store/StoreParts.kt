@@ -78,7 +78,7 @@ internal class StoreParts(environment: LibraryEnvironment) {
 
     private fun forgetAccountWork() {
         artwork.forget()
-        former.noteReplaced()
+        former.withdraw()
     }
 
     private fun afterCompleteSync() {
