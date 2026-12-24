@@ -137,7 +137,8 @@ internal class LibraryAccount(
             replaces = preparesSwitch(owner)
             environment.credentials.save(account)
         } catch (error: Exception) {
-            return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_IN))
+            val otherwise = if (error is IOException) StoreWords.NOT_KEPT else StoreWords.SIGN_IN
+            return AccountOutcome.Refused(StoreWords.text(error, otherwise))
         }
         core.show { it.copy(account = AccountState.SignedIn(account.email)) }
         gate.clear()

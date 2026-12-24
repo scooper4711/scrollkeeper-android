@@ -13,7 +13,7 @@
     <string name="former_banner">An earlier account left %1$s on this device.</string>
     <string name="former_review">Review</string>
     <string name="former_heading">Files of an Earlier Account</string>
-    <string name="former_text">%1$s from an account that was signed in before are still on this device. Your library doesn\'t have these titles.</string>
+    <string name="former_text">Still on this device, from an account that was signed in before: %1$s. Your library doesn\'t have these titles.</string>
     <string name="former_remove_item">Remove Files&#8230;</string>
     <string name="former_question">Remove %1$s?</string>
     <string name="former_warning">They are deleted from this device. Some of these may no longer be available from the store.</string>

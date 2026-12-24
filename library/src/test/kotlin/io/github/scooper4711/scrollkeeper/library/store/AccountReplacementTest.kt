@@ -214,7 +214,7 @@ class AccountReplacementTest {
             File(harness.data, "libraryOwners.json").delete()
             File(harness.data, name).block()
 
-            assertEquals(AccountOutcome.Refused("Signing in failed."), store.signIn(TwoCustomers.second), name)
+            assertEquals(AccountOutcome.Refused(StoreWords.NOT_KEPT), store.signIn(TwoCustomers.second), name)
 
             assertEquals(TwoCustomers.first, harness.credentials.load())
             assertEquals(listOf("PZO1E"), store.state.value.titles.map { it.id })
@@ -240,6 +240,20 @@ class AccountReplacementTest {
         assertEquals(listOf("PZO2E"), harness.makeSyncedStore().state.value.titles.map { it.id })
         assertEquals(second, harness.owner)
         assertTrue(harness.stored().loadSettings().hasCompletedFullSync(LibrarySource.Paizo))
+    }
+
+    @Test
+    fun `a sign-in before the stored library has been read waits for it`() = runTest {
+        val harness = harness()
+        harness.closeFirstLibrary()
+        val pages = harness.paizo.count("customer-library")
+        val store = harness.makeStore()
+
+        assertEquals(AccountOutcome.Done, store.signIn(TwoCustomers.first.email, TwoCustomers.first.password))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("PZO1E"), store.state.value.titles.map { it.id })
+        assertEquals(pages, harness.paizo.count("customer-library"), "the list is known, so it isn't asked for")
     }
 
     @Test

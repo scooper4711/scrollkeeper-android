@@ -58,14 +58,14 @@ class LibraryStore(environment: LibraryEnvironment) {
 
     /** Checks the account with Paizo and keeps it only when Paizo accepts it. Canceling it leaves all as it was. */
     suspend fun signIn(email: String, password: String): AccountOutcome =
-        withContext(core.confined) { parts.account.signIn(Credentials(email, password)) }
+        changingAccount { signIn(Credentials(email, password)) }
 
     /** Forgets the account. What was fetched with it stays until another account signs in; the books stay then too. */
-    suspend fun signOut(): AccountOutcome = withContext(core.confined) { parts.account.signOut() }
+    suspend fun signOut(): AccountOutcome = changingAccount { signOut() }
 
     /** Removes the account, its list and its covers from this device; the tags and the books only when chosen. */
     suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome =
-        withContext(core.confined) { parts.account.removeLibrary(also) }
+        changingAccount { removeLibrary(also) }
 
     /** The user looks at the title: the moment to learn whether its downloads are still current. */
     fun checkForUpdates(titleID: String) = act { parts.updateChecks.check(titleID) }
@@ -136,6 +136,13 @@ class LibraryStore(environment: LibraryEnvironment) {
 
     /** Stops everything the store does, for good, and waits for it. What waits to be saved is dropped. */
     suspend fun close() = core.scope.coroutineContext.job.cancelAndJoin()
+
+    /** After the stored library has been read: until then nobody knows whose list there is to keep or replace. */
+    private suspend fun changingAccount(change: suspend LibraryAccount.() -> AccountOutcome): AccountOutcome =
+        withContext(core.confined) {
+            parts.load()
+            parts.account.change()
+        }
 
     private fun act(action: suspend () -> Unit) {
         core.scope.launch { action() }
