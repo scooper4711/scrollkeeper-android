@@ -38,7 +38,7 @@ class MetadataSynchronizer(
     }
 
     /** Downloads and stores the product's cover; does nothing when the download fails. */
-    private suspend fun downloadCover(product: ProductMetadata) {
+    internal suspend fun downloadCover(product: ProductMetadata) {
         val response = answerOrNull { http.send(HttpRequest(product.coverURL)) } ?: return
         if (response.isSuccess && response.data.isNotEmpty()) covers.store(response.data, product.sku)
     }
