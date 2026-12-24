@@ -40,7 +40,9 @@ data class LibraryState(
     /** True while the user should hear about them: at launch, and after a change that was refused. */
     val showsUnreadableNotice: Boolean = false,
     /** True once the user has read that removing the app removes the books. Kept between launches. */
-    val knowsBooksGoWithApp: Boolean = false
+    val knowsBooksGoWithApp: Boolean = false,
+    /** What an earlier account left on this device, for the user to remove or keep. */
+    val former: FormerFiles = FormerFiles()
 ) {
     val isSignedIn: Boolean
         get() = account is AccountState.SignedIn

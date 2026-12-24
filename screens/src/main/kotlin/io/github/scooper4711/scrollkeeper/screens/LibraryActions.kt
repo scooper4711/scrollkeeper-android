@@ -35,8 +35,14 @@ interface AccountActions {
     /** Checks the account with Paizo and keeps it only when Paizo accepts it. Canceling it leaves all as it was. */
     suspend fun signIn(email: String, password: String): AccountOutcome
 
-    /** Forgets the account and what was fetched with it. The tags, the choices and the books stay. */
+    /** Forgets the account. What was fetched with it stays until another account signs in; the books stay then too. */
     suspend fun signOut(): AccountOutcome
+
+    /** The user has read that an earlier account left books on this device. */
+    fun dismissFormerNotice()
+
+    /** Deletes the books an earlier account left on this device. */
+    fun removeFormerFiles()
 
     /** Shows the demo library in place of the signed-out one. */
     fun startDemo()

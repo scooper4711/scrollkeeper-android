@@ -1,8 +1,10 @@
 package io.github.scooper4711.scrollkeeper.screens
 
 import io.github.scooper4711.scrollkeeper.library.store.AccountState
+import io.github.scooper4711.scrollkeeper.library.store.FormerFiles
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
+import java.util.Locale
 
 /** The account as the Accounts page shows it (`AccountSection`, `StoreAccount`). */
 data class AccountsState(
@@ -15,11 +17,23 @@ data class AccountsState(
      * True in the demo library, whose account is made up. The page then offers no sign-in: the demo takes any
      * password, and a real one typed there would look accepted.
      */
-    val isDemo: Boolean = false
+    val isDemo: Boolean = false,
+    /** "3 downloads (1.2 GB)", those an earlier account left on this device; empty for none. */
+    val formerFiles: String = ""
 ) {
     companion object {
         internal fun of(library: LibraryState): AccountsState =
-            if (library.isDemo) AccountsState(status = "", isDemo = true) else of(library.account)
+            if (library.isDemo) {
+                AccountsState(status = "", isDemo = true)
+            } else {
+                of(library.account).copy(formerFiles = formerFiles(library.former))
+            }
+
+        internal fun formerFiles(former: FormerFiles): String = when (former.count) {
+            0 -> ""
+            1 -> "1 download (${fileSize(former.bytes)})"
+            else -> "${former.count} downloads (${fileSize(former.bytes)})"
+        }
 
         private fun of(account: AccountState): AccountsState = when (account) {
             AccountState.SignedOut -> AccountsState()
@@ -27,6 +41,17 @@ data class AccountsState(
         }
     }
 }
+
+/** "850 KB", "12.3 MB": in steps of a thousand, as Android's own settings count. */
+internal fun fileSize(bytes: Long): String = when {
+    bytes < MEGABYTE -> "${(bytes + KILOBYTE - 1) / KILOBYTE} KB"
+    bytes < GIGABYTE -> "%.1f MB".format(Locale.getDefault(), bytes.toDouble() / MEGABYTE)
+    else -> "%.1f GB".format(Locale.getDefault(), bytes.toDouble() / GIGABYTE)
+}
+
+private const val KILOBYTE = 1_000L
+private const val MEGABYTE = 1_000_000L
+private const val GIGABYTE = 1_000_000_000L
 
 /** What the settings page says (`SettingsView`). */
 data class SettingsState(

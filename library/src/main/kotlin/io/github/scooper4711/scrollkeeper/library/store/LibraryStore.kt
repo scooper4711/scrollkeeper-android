@@ -103,6 +103,12 @@ class LibraryStore(environment: LibraryEnvironment) {
     /** Deletes the book from this device. */
     fun deleteDownload(packageID: String) = parts.downloads.delete(packageID)
 
+    /** The user has been where the earlier account's files can be removed: they aren't mentioned elsewhere any more. */
+    fun dismissFormerNotice() = act { parts.former.dismissNotice() }
+
+    /** Deletes the books of `LibraryState.former`, and no others. */
+    fun removeFormerFiles() = act { parts.former.remove() }
+
     /**
      * A downloaded zip of material that isn't for reading in the app, with the name to suggest when the user is asked
      * where to save it; null for any other edition, or while it isn't downloaded. The app copies it to where the user

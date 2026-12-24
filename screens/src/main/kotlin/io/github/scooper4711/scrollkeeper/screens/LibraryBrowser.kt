@@ -27,6 +27,8 @@ data class LibraryFrame(
     val isDemo: Boolean = false,
     /** True while the titles are those of an account that has signed out. */
     val isSignedOut: Boolean = false,
+    /** What the account before this one left, said once above the titles; empty for nothing to say. */
+    val formerFiles: String = "",
     val canCheckForNewTitles: Boolean = false
 ) {
     companion object {
@@ -36,6 +38,7 @@ data class LibraryFrame(
             status = StatusLine.of(library),
             isDemo = library.isDemo,
             isSignedOut = library.isLoaded && !library.isSignedIn && library.titles.isNotEmpty(),
+            formerFiles = if (library.former.isNew) AccountsState.formerFiles(library.former) else "",
             canCheckForNewTitles = library.isSignedIn && !library.sync.isRunning
         )
     }
@@ -120,6 +123,7 @@ class LibraryBrowser(
     fun open(page: Page) {
         mutableSignOutProblem.value = ""
         if (page == Page.SignIn) signIn.open(accounts.value.email)
+        if (page == Page.Accounts && library.value.former.isNew) actions.dismissFormerNotice()
         move { it.copy(page = page, sheet = Sheet.None) }
     }
 

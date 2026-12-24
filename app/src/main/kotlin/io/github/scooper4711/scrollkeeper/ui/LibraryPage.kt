@@ -112,6 +112,12 @@ private fun Banners(browser: LibraryBrowser, frame: LibraryFrame) {
             browser.open(Page.Accounts)
         }
     }
+    if (frame.formerFiles.isNotEmpty()) {
+        Banner(
+            stringResource(R.string.former_banner, frame.formerFiles), stringResource(R.string.former_review),
+            isWarm = false,
+        ) { browser.open(Page.Accounts) }
+    }
     if (filters.isOn) {
         Banner(filters.active, stringResource(R.string.clear_filters), isWarm = false, browser::clearFilters)
     }

@@ -68,6 +68,14 @@ class AccountRecords(directory: File) {
         StoredJson.write(formerFile, former, entries.filter { it.files.isNotEmpty() })
     }
 
+    /** Drops the files of these paths, which are gone. */
+    @Synchronized
+    @Throws(IOException::class)
+    fun forgetFiles(paths: Set<String>) {
+        val left = formerDownloads().map { entry -> entry.copy(files = entry.files.filter { it.path !in paths }) }
+        StoredJson.write(formerFile, former, left.filter { it.files.isNotEmpty() })
+    }
+
     private companion object {
         val owners = MapSerializer(String.serializer(), String.serializer())
         val former = ListSerializer(FormerDownloads.serializer())

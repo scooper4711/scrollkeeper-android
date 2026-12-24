@@ -26,6 +26,8 @@ class RecordingActions : LibraryActions {
     }
 
     override suspend fun signOut(): AccountOutcome = outcome.also { note("signOut") }
+    override fun dismissFormerNotice() = note("dismissFormerNotice")
+    override fun removeFormerFiles() = note("removeFormerFiles")
     override fun startDemo() = note("startDemo")
     override fun leaveDemo() = note("leaveDemo")
     override fun download(packageID: String) = note("download $packageID")
