@@ -7,6 +7,9 @@ internal object FinishedFiles {
     /** Appended to a file's name while it is being downloaded. */
     const val PARTIAL_EXTENSION = "download"
 
+    /** The bytes of a book: of its file, or of all files of an unpacked archive. 0 when it isn't there. */
+    fun sizeOf(book: File): Long = under(book).sumOf { it.length() }
+
     /** Every finished file below `folder`, in no particular order. */
     fun under(folder: File): List<File> = folder.walkTopDown()
         .onEnter { it == folder || !it.name.startsWith(".") }

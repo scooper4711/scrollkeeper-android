@@ -46,13 +46,19 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
         val record = DownloadRecord(place.path, downloaded, place.isArchive)
         repository.updateDownloads { it.with(edition.id, record) }
         synchronized(promised) { promised.remove(edition.id) }
-        if (before != null && before.file != place.path) deleteFiles(before)
+        if (before != null && before.file != place.path) deleteFiles(before.file)
     }
 
     override fun delete(edition: Edition) {
         val record = repository.loadDownloads().downloads[edition.id] ?: return
-        deleteFiles(record)
+        deleteFiles(record.file)
         repository.updateDownloads { it.without(edition.id) }
+    }
+
+    override fun delete(path: String) {
+        require(DownloadRecord.staysInside(path)) { "Only a book below the books folder is deleted" }
+        deleteFiles(path)
+        repository.updateDownloads { records -> DownloadRecords(records.downloads.filterValues { it.file != path }) }
     }
 
     private fun files(edition: Edition, records: DownloadRecords): List<File> {
@@ -82,8 +88,8 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
         return paths.firstOrNull { it.lowercase() !in taken } ?: paths.last()
     }
 
-    private fun deleteFiles(record: DownloadRecord) {
-        val file = File(root, record.file)
+    private fun deleteFiles(path: String) {
+        val file = File(root, path)
         file.deleteTree()
         // The title's folder goes with its last book; `delete` leaves a folder that holds anything.
         file.parentFile?.takeIf { it != root }?.delete()

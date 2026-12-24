@@ -5,6 +5,7 @@ import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibraryQuery
 import io.github.scooper4711.scrollkeeper.library.query.LibraryScope
 import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
+import io.github.scooper4711.scrollkeeper.library.store.FormerFiles
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.store.SyncProgress
 import kotlin.test.Test
@@ -205,5 +206,17 @@ class LibraryBrowserTest {
         assertTrue(Place(Page.Settings).canGoBack(WindowLayout.ThreeColumns))
         assertTrue(Place(sheet = Sheet.Filters).canGoBack(WindowLayout.ThreeColumns))
         assertFalse(Place().canGoBack(WindowLayout.OneColumn))
+    }
+
+    @Test
+    fun `what an earlier account left is said above the titles until the accounts are opened`() = browsing { browser ->
+        library.value = library.value.copy(former = FormerFiles(2, 12, isNew = true))
+        assertEquals("2 downloads (1 KB)", browser.frame.value.formerFiles)
+
+        browser.open(Page.Accounts)
+        browser.back()
+
+        assertEquals("", browser.frame.value.formerFiles)
+        assertEquals("2 downloads (1 KB)", browser.accounts.value.formerFiles)
     }
 }

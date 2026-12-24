@@ -20,12 +20,14 @@ internal class StoreParts(environment: LibraryEnvironment) {
         SyncFollowers(
             afterPage = ::describeTitles,
             afterListing = { updateChecks.recordListing(it) },
-            afterCompleteSync = { updateChecks.checkDownloads() }
+            afterCompleteSync = ::afterCompleteSync
         )
     )
     val updateChecks = UpdateChecks(core, gate, sync::startFullSync)
+    val former = FormerFilesOffer(core)
     val account = LibraryAccount(
-        core, gate, AccountWork(stop = ::stopAccountWork, forget = artwork::forget, listLibrary = sync::startFullSync)
+        core, gate,
+        AccountWork(stop = ::stopAccountWork, forget = ::forgetAccountWork, listLibrary = sync::startFullSync)
     )
     private val loading = Mutex()
 
@@ -38,6 +40,7 @@ internal class StoreParts(environment: LibraryEnvironment) {
         core.isLibraryUnknown = core.current.isSignedIn && !core.repository.hasCatalog
         val hasSwitched = account.finishSwitch()
         core.show { it.copy(isLoaded = true) }
+        former.refresh()
         downloads.begin()
         // Not waited for: a download that asked for this reading is among those that go.
         if (hasSwitched) core.scope.launch { downloads.clear() }
@@ -72,6 +75,17 @@ internal class StoreParts(environment: LibraryEnvironment) {
         downloads.clear()
         awaitIdle()
         artwork.rest()
+        former.withdraw()
+    }
+
+    private fun forgetAccountWork() {
+        artwork.forget()
+        former.noteReplaced()
+    }
+
+    private fun afterCompleteSync() {
+        updateChecks.checkDownloads()
+        core.scope.launch { former.refresh() }
     }
 
     /** Signed out, nothing is asked about the account's titles. The free ones need no account. */

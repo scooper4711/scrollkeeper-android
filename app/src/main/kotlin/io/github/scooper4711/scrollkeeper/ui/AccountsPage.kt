@@ -60,8 +60,35 @@ private fun PaizoAccount(account: AccountsState, browser: LibraryBrowser) {
             Button(onClick = signIn) { Text(stringResource(R.string.sign_in_item)) }
         }
         Note(stringResource(R.string.account_footnote))
+        if (account.formerFiles.isNotEmpty()) FormerFilesOffer(account.formerFiles, browser.actions::removeFormerFiles)
     }
     if (asksSignOut) SignOutQuestion(onDismiss = { asksSignOut = false }, onSignOut = browser::signOut)
+}
+
+/** What the account before this one left on the device. It goes only when the user says so, twice. */
+@Composable
+private fun FormerFilesOffer(files: String, onRemove: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    Heading(stringResource(R.string.former_heading))
+    Text(stringResource(R.string.former_text, files))
+    OutlinedButton(onClick = { asks = true }) {
+        Text(stringResource(R.string.former_remove_item), color = MaterialTheme.colorScheme.error)
+    }
+    if (!asks) return
+    AlertDialog(
+        onDismissRequest = { asks = false },
+        title = { Text(stringResource(R.string.former_question, files)) },
+        text = { Text(stringResource(R.string.former_warning)) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    asks = false
+                    onRemove()
+                },
+            ) { Text(stringResource(R.string.former_remove), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = { asks = false }) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

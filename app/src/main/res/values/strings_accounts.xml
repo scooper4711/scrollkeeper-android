@@ -9,6 +9,15 @@
     <string name="sign_out">Sign Out</string>
     <string name="sign_out_question">Sign out of your Paizo Library account?</string>
     <string name="sign_out_message">Your email address and password are removed from this device. Your titles, tags and downloaded files stay, and anyone who uses this device can see them. If another account signs in, its titles replace yours; the downloaded files still stay.</string>
+    <!-- %1$s is "3 downloads (1.2 GB)". -->
+    <string name="former_banner">An earlier account left %1$s on this device.</string>
+    <string name="former_review">Review</string>
+    <string name="former_heading">Files of an Earlier Account</string>
+    <string name="former_text">%1$s from an account that was signed in before are still on this device. Your library doesn\'t have these titles.</string>
+    <string name="former_remove_item">Remove Files&#8230;</string>
+    <string name="former_question">Remove %1$s?</string>
+    <string name="former_warning">They are deleted from this device. Some of these may no longer be available from the store.</string>
+    <string name="former_remove">Remove</string>
     <string name="account_footnote">The password is kept encrypted on this device and is only sent to store.paizo.com.</string>
 
     <string name="sign_in_title">Sign In to Paizo Library</string>

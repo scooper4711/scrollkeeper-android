@@ -22,8 +22,9 @@ uses the app on your device can still see them. When another Paizo Library accou
 cover pictures and descriptions are removed. Your tags, your choices and the downloaded files still stay.
 
 To tell one account from another, Scrollkeeper keeps a mark on your device: a SHA-256 hash of the email address, not
-the address itself. For an account that another one replaced, it also keeps a list of the files downloaded for it.
-Neither leaves your device, and neither is in a backup.
+the address itself. For an account that another one replaced, it also keeps a list of the files downloaded for it, so
+that it can offer to remove them. It never removes them without asking. Neither the mark nor the list leaves your
+device, and neither is in a backup.
 
 The demo library needs no account, and nothing in it is asked of or sent to anyone.
 
