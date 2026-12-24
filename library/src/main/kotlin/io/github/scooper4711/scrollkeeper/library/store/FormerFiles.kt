@@ -23,6 +23,8 @@ internal class FormerFilesOffer(private val core: StoreCore) {
     /**
      * The user has read that there are such files: they opened Accounts, which offers them. That is on purpose
      * another moment than the Apple app's, whose line has a Keep button. The offer itself stays.
+     *
+     * Every new account is told, also of files that an account before the last one left: this user hasn't read of them.
      */
     fun dismissNotice() {
         core.changeSettings { it.copy(tellsOfFormerFiles = false) }
@@ -44,8 +46,12 @@ internal class FormerFilesOffer(private val core: StoreCore) {
         if (!core.current.sync.isRunning) refresh()
     }
 
-    /** Removes what is offered at this moment. What can't be deleted stays, and stays on offer. */
+    /**
+     * Removes what is offered at this moment. What can't be deleted stays, and stays on offer. While the library is
+     * being listed nobody can say what the account lacks: then nothing is removed, and the offer stands.
+     */
     suspend fun remove() {
+        if (!core.current.isSignedIn || core.current.sync.isRunning) return
         val files = offered()
         withContext(environment.dispatcher) {
             try {

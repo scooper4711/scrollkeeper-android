@@ -110,7 +110,7 @@ class FormerFilesTest {
     }
 
     @Test
-    fun `the files are counted again when asked, and not while the library is being listed`() = runTest {
+    fun `the files are counted again when asked, and nothing happens to them while the library is listed`() = runTest {
         val harness = harness()
         val store = harness.makeSyncedStore()
         store.signIn(TwoCustomers.second)
@@ -132,6 +132,10 @@ class FormerFilesTest {
         testScheduler.runCurrent()
         assertTrue(store.state.value.sync.isRunning)
         assertEquals(FormerFiles(1, 7, isNew = true), store.state.value.former)
+        store.removeFormerFiles()
+        testScheduler.runCurrent()
+        assertEquals(FormerFiles(1, 7, isNew = true), store.state.value.former)
+        assertTrue(harness.tells(), "a press that removes nothing doesn't end it")
         gate.complete(Unit)
         store.awaitIdle()
         testScheduler.advanceUntilIdle()

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -61,7 +62,7 @@ private fun PaizoAccount(account: AccountsState, browser: LibraryBrowser) {
             Button(onClick = signIn) { Text(stringResource(R.string.sign_in_item)) }
         }
         Note(stringResource(R.string.account_footnote))
-        if (account.formerFiles.isNotEmpty()) FormerFilesOffer(account.formerFiles, browser.actions)
+        if (account.formerFiles.isNotEmpty()) FormerFilesOffer(account, browser.actions)
         RemoveLibrary(account, browser::removeLibrary)
     }
     if (asksSignOut) SignOutQuestion(onDismiss = { asksSignOut = false }, onSignOut = browser::signOut)
@@ -69,7 +70,8 @@ private fun PaizoAccount(account: AccountsState, browser: LibraryBrowser) {
 
 /** What the account before this one left on the device. It goes only when the user says so, twice. */
 @Composable
-private fun FormerFilesOffer(files: String, actions: AccountActions) {
+private fun FormerFilesOffer(account: AccountsState, actions: AccountActions) {
+    val files = account.formerFiles
     var asks by rememberSaveable { mutableStateOf(false) }
     Heading(stringResource(R.string.former_heading))
     Text(stringResource(R.string.former_text, files))
@@ -78,9 +80,9 @@ private fun FormerFilesOffer(files: String, actions: AccountActions) {
             asks = true
             actions.recountFormerFiles()
         },
-    ) {
-        Text(stringResource(R.string.former_remove_item), color = MaterialTheme.colorScheme.error)
-    }
+        enabled = account.canRemoveFormerFiles,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    ) { Text(stringResource(R.string.former_remove_item)) }
     if (!asks) return
     AlertDialog(
         onDismissRequest = { asks = false },
@@ -92,7 +94,9 @@ private fun FormerFilesOffer(files: String, actions: AccountActions) {
                     asks = false
                     actions.removeFormerFiles()
                 },
-            ) { Text(stringResource(R.string.former_remove), color = MaterialTheme.colorScheme.error) }
+                enabled = account.canRemoveFormerFiles,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(R.string.former_remove)) }
         },
         dismissButton = { TextButton(onClick = { asks = false }) { Text(stringResource(R.string.cancel)) } },
     )
