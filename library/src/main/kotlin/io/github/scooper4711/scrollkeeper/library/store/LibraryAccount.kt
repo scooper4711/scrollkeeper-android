@@ -34,7 +34,6 @@ data class AlsoRemoved(
 /** The account the library is read with: taking the kept one up at launch, signing in and signing out. */
 internal class LibraryAccount(
     private val core: StoreCore,
-    private val gate: SignInGate,
     private val work: AccountWork
 ) {
     private val environment = core.environment
@@ -75,7 +74,7 @@ internal class LibraryAccount(
     suspend fun signIn(account: Credentials): AccountOutcome {
         if (!account.isComplete) return AccountOutcome.Refused(INCOMPLETE)
         try {
-            environment.provider.checkSignIn(account)
+            core.provider.checkSignIn(account)
         } catch (error: Exception) {
             currentCoroutineContext().ensureActive()
             return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_IN))
@@ -123,9 +122,9 @@ internal class LibraryAccount(
             return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_OUT))
         }
         core.show { it.copy(account = AccountState.SignedOut) }
-        gate.clear()
+        core.provider.clearRefusal()
         work.stop()
-        environment.provider.forgetLibrary()
+        core.provider.forgetLibrary()
         core.show { it.copy(sync = SyncProgress()) }
         return AccountOutcome.Done
     }
@@ -142,7 +141,7 @@ internal class LibraryAccount(
             return AccountOutcome.Refused(StoreWords.text(error, otherwise))
         }
         core.show { it.copy(account = AccountState.SignedIn(account.email)) }
-        gate.clear()
+        core.provider.clearRefusal()
         if (replaces) {
             work.stop()
             replaceLibrary(owner)
@@ -189,7 +188,7 @@ internal class LibraryAccount(
      */
     private suspend fun signWorkingSessionIn(account: Credentials) {
         try {
-            environment.provider.signIn(account)
+            core.provider.signIn(account)
         } catch (_: Exception) {
             // The sync says what is wrong, if it still is.
         }
@@ -214,7 +213,7 @@ internal class LibraryAccount(
 
     /** Throws when the list can't be removed from the disk; it is forgotten all the same. */
     private suspend fun forgetList() {
-        environment.provider.forgetLibrary()
+        core.provider.forgetLibrary()
         core.snapshot = CatalogSnapshot(tags = core.snapshot.tags, choices = core.snapshot.choices)
         core.checkLog = UpdateCheckLog()
         core.isLibraryUnknown = false

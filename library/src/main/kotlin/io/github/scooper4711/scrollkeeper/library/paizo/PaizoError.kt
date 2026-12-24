@@ -10,6 +10,11 @@ sealed class PaizoError(message: String) : Exception(message) {
 
     class SignInRejected : PaizoError("Signing in failed: Paizo did not accept the email and password.")
 
+    /** The kept account was refused, now or earlier: the user has to sign in again. */
+    class KeptPasswordRefused : PaizoError(
+        "Signing in failed: Paizo did not accept the email and password. Update your password under Accounts."
+    )
+
     data class UnexpectedResponse(val operation: String) :
         PaizoError("$operation failed: Paizo's answer was not in the expected form.")
 

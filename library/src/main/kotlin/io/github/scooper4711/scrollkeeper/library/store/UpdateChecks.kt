@@ -5,7 +5,6 @@ import io.github.scooper4711.scrollkeeper.library.checks.UpdateCheckPlan
 import io.github.scooper4711.scrollkeeper.library.models.FileStatus
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.paizo.FileStatusFetcher
-import io.github.scooper4711.scrollkeeper.library.paizo.FileStatusLookup
 import java.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.joinAll
@@ -17,16 +16,11 @@ import kotlinx.coroutines.launch
  */
 internal class UpdateChecks(
     private val core: StoreCore,
-    gate: SignInGate,
     /** Lists the whole library, this many pages at once. */
     private val listLibrary: (pagesAtOnce: Int) -> Unit
 ) {
     private val policy = core.environment.updateCheckPolicy
 
-    // Asked for by the user, who opened the app or a title.
-    private val lookup = FileStatusLookup { packageID ->
-        gate.asking(AskedBy.User) { core.environment.provider.fetchFileStatus(packageID) }
-    }
     private val running = mutableListOf<Job>()
 
     /**
@@ -72,7 +66,7 @@ internal class UpdateChecks(
         running += core.scope.launch {
             previous?.join()
             val due = policy.checkable(packageIDs, core.checkLog, core.environment.now())
-            apply(FileStatusFetcher(lookup, policy.concurrentLookups).fetch(due))
+            apply(FileStatusFetcher(core.provider, policy.concurrentLookups).fetch(due))
         }
     }
 

@@ -28,7 +28,8 @@ class BackgroundDownloadTest {
     lateinit var temporary: File
 
     private val single = "ap-single"
-    private val refusal = "Signing in failed: Paizo did not accept the email and password."
+    private val refusal =
+        "Signing in failed: Paizo did not accept the email and password. Update your password under Accounts."
     private val queued =
         QueuedDownload(single, "PZO1E", "Pathfinder Adventure PDF - Single File", DownloadState.Waiting)
 
@@ -133,7 +134,7 @@ class BackgroundDownloadTest {
         assertEquals(listOf(JobState.Failed(refusal)), store.state.value.jobs.map { it.state })
         assertEquals(asked, harness.paizo.requests.size)
 
-        // Nor does opening the app go on with it; the user's own retry sends the password once more.
+        // Nor does opening the app go on with it, or the user's own retry.
         harness.runsDownloads = true
         val opened = harness.makeStore()
         opened.start(AskedBy.Background)
@@ -143,7 +144,7 @@ class BackgroundDownloadTest {
         advanceUntilIdle()
 
         assertEquals(listOf(JobState.Failed(refusal)), opened.state.value.jobs.map { it.state })
-        assertEquals(2, harness.paizo.count("action=check_login"))
+        assertEquals(1, harness.paizo.count("action=check_login"))
     }
 
     @Test

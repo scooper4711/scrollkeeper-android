@@ -24,11 +24,10 @@ import kotlinx.coroutines.withContext
  */
 internal class StoreDownloads(
     private val core: StoreCore,
-    gate: SignInGate,
     load: suspend () -> Unit
 ) : EditionLookup {
     private val environment = core.environment
-    private val links = StoreLinks(core, gate, load)
+    private val links = StoreLinks(core, load)
     private val asked = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private val library = LibraryMemory(core)
     private var hasBegun = false
@@ -74,14 +73,10 @@ internal class StoreDownloads(
     fun download(packageID: String) = ask {
         val owned = library.find(packageID) ?: return@ask
         if (owned.edition.entitlement !in BuiltInTitles && !core.current.isSignedIn) return@ask
-        links.noteUserAsked(packageID)
         runner.add(owned.edition, owned.title)
     }
 
-    fun retry(packageID: String) = ask {
-        links.noteUserAsked(packageID)
-        runner.retry(packageID)
-    }
+    fun retry(packageID: String) = ask { runner.retry(packageID) }
 
     fun cancel(packageID: String) = ask { leaving { runner.cancel(packageID) } }
 

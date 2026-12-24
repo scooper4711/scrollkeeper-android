@@ -14,7 +14,7 @@ process ends. Paizo learns what any sign-in and download tells it, under Paizo's
 sees none of it.
 
 If Paizo refuses your password, Scrollkeeper keeps the time of that refusal, so that it doesn't send the password
-again in the background.
+again until you sign in anew.
 
 Sign Out removes your email address and password from your device. Your library list, its cover pictures and
 descriptions, your tags, the types and games you chose for titles, and the files you downloaded stay, so anyone who
