@@ -60,13 +60,27 @@ object ArchiveExtractor {
 
     /**
      * Reads names as UTF-8, whether or not the archive says they are: archives made on a Mac don't. One with a name
-     * that can't be UTF-8 is read in the character set of the first zip programs, where this device has it.
+     * that can't be UTF-8 is read in the character set of the first zip programs, where this device has it. The
+     * desktop's Java refuses such an archive when it is opened, and Android 10 only when its names are read.
      */
     private fun open(archive: File): ZipFile = try {
-        ZipFile(archive)
+        withReadableNames(ZipFile(archive))
     } catch (error: ZipException) {
+        openWithOldNames(archive, error)
+    } catch (error: IllegalArgumentException) {
+        openWithOldNames(archive, error)
+    }
+
+    private fun withReadableNames(zip: ZipFile): ZipFile = try {
+        zip.apply { entries().asSequence().forEach { it.name } }
+    } catch (error: IllegalArgumentException) {
+        zip.close()
+        throw error
+    }
+
+    private fun openWithOldNames(archive: File, error: Exception): ZipFile {
         if (!Charset.isSupported(OLD_NAMES)) throw error
-        ZipFile(archive, Charset.forName(OLD_NAMES))
+        return ZipFile(archive, Charset.forName(OLD_NAMES))
     }
 
     private fun unpack(entry: ZipEntry, zip: ZipFile, folder: Path) {
