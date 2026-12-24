@@ -107,6 +107,9 @@ class LibraryStore(environment: LibraryEnvironment) {
     /** Deletes the book from this device. */
     fun deleteDownload(packageID: String) = parts.downloads.delete(packageID)
 
+    /** The user has been where the earlier account's files can be removed: they aren't mentioned elsewhere any more. */
+    fun dismissFormerNotice() = act { parts.former.dismissNotice() }
+
     /** Deletes the books of `LibraryState.former`, and no others. */
     fun removeFormerFiles() = act { parts.former.remove() }
 

@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 data class FormerFiles(
     val count: Int = 0,
     val bytes: Long = 0,
-    /** True when the account was replaced since the app was opened: the moment to say so without being asked. */
+    /** True from the replacement of the account until the user has read of it: until then the app says so unasked. */
     val isNew: Boolean = false
 )
 
@@ -25,6 +25,12 @@ internal class FormerFilesOffer(private val core: StoreCore) {
     fun noteReplaced() {
         isNew = true
         withdraw()
+    }
+
+    /** The user has read that there are such files. The offer itself stays. */
+    fun dismissNotice() {
+        isNew = false
+        core.show { it.copy(former = it.former.copy(isNew = false)) }
     }
 
     fun withdraw() = core.show { it.copy(former = FormerFiles()) }

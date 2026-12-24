@@ -42,6 +42,9 @@ interface AccountActions {
     /** Removes the account, its list and its covers from this device; the tags and the books only when chosen. */
     suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome
 
+    /** The user has read that an earlier account left books on this device. */
+    fun dismissFormerNotice()
+
     /** Deletes the books an earlier account left on this device. */
     fun removeFormerFiles()
 

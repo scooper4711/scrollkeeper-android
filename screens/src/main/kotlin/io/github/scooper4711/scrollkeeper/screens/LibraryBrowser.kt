@@ -33,13 +33,13 @@ data class LibraryFrame(
     val canCheckForNewTitles: Boolean = false
 ) {
     companion object {
-        internal fun of(library: LibraryState, hasSeenFormer: Boolean = false) = LibraryFrame(
+        internal fun of(library: LibraryState) = LibraryFrame(
             view = library.view,
             sort = library.sort,
             status = StatusLine.of(library),
             isDemo = library.isDemo,
             isSignedOut = library.isLoaded && !library.isSignedIn && library.titles.isNotEmpty(),
-            formerFiles = if (library.former.isNew && !hasSeenFormer) AccountsState.formerFiles(library.former) else "",
+            formerFiles = if (library.former.isNew) AccountsState.formerFiles(library.former) else "",
             canCheckForNewTitles = library.isSignedIn && !library.sync.isRunning
         )
     }
@@ -76,9 +76,6 @@ class LibraryBrowser(
     /** Why signing out, or removing the library, failed; empty when it didn't. */
     val signOutProblem: StateFlow<String> = mutableSignOutProblem.asStateFlow()
 
-    /** True once the user has been where the earlier account's files can be removed. Signing in anew resets it. */
-    private val hasSeenFormer = MutableStateFlow(false)
-
     val signIn = SignInForm(actions, main) { move { it.copy(page = Page.Accounts) } }
 
     private val arranged = library.map(CatalogSource::of).distinctUntilChanged().map { it.arranged() }
@@ -92,7 +89,7 @@ class LibraryBrowser(
         DetailsState.of(id, library, titles.facets, formats)
     }.shown(DetailsState.NoTitle)
     val downloads = library.map(DownloadsState::of).shown(DownloadsState())
-    val frame = combine(library, hasSeenFormer, LibraryFrame::of).shown(LibraryFrame())
+    val frame = library.map(LibraryFrame::of).shown(LibraryFrame())
     val accounts = library.map(AccountsState::of).shown(AccountsState())
     val settings = library.map { SettingsState.of(it, formats) }.shown(SettingsState())
     val unreadable = library.map(UnreadableNotice::of).shown(UnreadableNotice())
@@ -127,7 +124,7 @@ class LibraryBrowser(
     fun open(page: Page) {
         mutableSignOutProblem.value = ""
         if (page == Page.SignIn) signIn.open(accounts.value.email)
-        hasSeenFormer.value = page == Page.Accounts && library.value.former.count > 0
+        if (page == Page.Accounts && library.value.former.isNew) actions.dismissFormerNotice()
         move { it.copy(page = page, sheet = Sheet.None) }
     }
 

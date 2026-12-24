@@ -29,6 +29,7 @@ class RecordingActions : LibraryActions {
     override suspend fun signOut(): AccountOutcome = outcome.also { note("signOut") }
     override suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome =
         outcome.also { note("removeLibrary tags=${also.userData} books=${also.books}") }
+    override fun dismissFormerNotice() = note("dismissFormerNotice")
     override fun removeFormerFiles() = note("removeFormerFiles")
     override fun startDemo() = note("startDemo")
     override fun leaveDemo() = note("leaveDemo")
