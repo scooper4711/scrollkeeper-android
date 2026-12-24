@@ -1,5 +1,9 @@
 package io.github.scooper4711.scrollkeeper.library.store
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 /**
  * The store's parts, each of which does one thing, and what they do together: starting, and coming to rest. Used on
  * the core's one thread only.
@@ -23,15 +27,20 @@ internal class StoreParts(environment: LibraryEnvironment) {
     val account = LibraryAccount(
         core, gate, AccountWork(stop = ::stopAccountWork, forget = artwork::forget, listLibrary = sync::startFullSync)
     )
+    private val loading = Mutex()
 
     /** Reads the stored library and the kept account, once, and goes on with the downloads that were left. */
-    suspend fun load() {
-        if (core.current.isLoaded) return
+    suspend fun load() = loading.withLock { if (!core.current.isLoaded) loadNow() }
+
+    private suspend fun loadNow() {
         core.load()
         account.restore()
         core.isLibraryUnknown = core.current.isSignedIn && !core.repository.hasCatalog
+        val hasSwitched = account.finishSwitch()
         core.show { it.copy(isLoaded = true) }
         downloads.begin()
+        // Not waited for: a download that asked for this reading is among those that go.
+        if (hasSwitched) core.scope.launch { downloads.clear() }
     }
 
     /**
@@ -39,7 +48,7 @@ internal class StoreParts(environment: LibraryEnvironment) {
      * has never been fetched to the end gets a full sync. A library that is known has its downloads checked.
      */
     fun beginUserSession() {
-        artwork.noteOlderVersion()
+        if (core.current.isSignedIn) artwork.noteOlderVersion()
         describeTitles()
         if (core.current.isSignedIn && !core.isKnownToTheEnd) sync.startFullSync() else updateChecks.checkDownloads()
     }
@@ -62,10 +71,12 @@ internal class StoreParts(environment: LibraryEnvironment) {
         updateChecks.cancel()
         downloads.clear()
         awaitIdle()
+        artwork.rest()
     }
 
+    /** Signed out, nothing is asked about the account's titles. The free ones need no account. */
     private fun describeTitles() {
-        artwork.enqueueMissing()
+        if (core.current.isSignedIn) artwork.enqueueMissing()
         artwork.downloadMissingBuiltInCovers()
     }
 }

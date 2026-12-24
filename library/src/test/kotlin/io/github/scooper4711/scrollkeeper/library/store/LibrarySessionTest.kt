@@ -140,7 +140,8 @@ class LibrarySessionTest {
     @Test
     fun `leaving the demo deletes its folder and nothing else, even in the middle of a download`() = runTest {
         val (session, harness) = demo()
-        val mine = File(harness.data, "userdata.json").apply { writeText("""{"PZO1E":["Mine"]}""") }
+        val mine = File(harness.data, "userdata.json").apply { parentFile.mkdirs() }
+        mine.writeText("""{"PZO1E":["Mine"]}""")
         val beside = File(temporary, "Demo beside").apply { mkdirs() }
         session.store.value.addTag("Tried", "DEMO1003E")
         session.store.value.download(rulebook)

@@ -74,12 +74,18 @@ internal class Artwork(private val core: StoreCore) {
         coverJob?.join()
     }
 
-    /** Forgets what was asked, as when the account goes: the next account's titles are described afresh. */
-    fun forget() {
+    /** Drops what still waits to be asked, as when the account signs out. Signed in again, it is asked anew. */
+    fun rest() {
         waiting.clear()
         asked.clear()
-        outdated.clear()
         core.show { it.copy(artwork = ArtworkProgress()) }
+    }
+
+    /** Forgets all of it, as when another account signs in: its titles are described afresh. */
+    fun forget() {
+        rest()
+        outdated.clear()
+        hasTriedBuiltInCovers = false
     }
 
     private fun needsMetadata(sku: String): Boolean {

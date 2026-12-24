@@ -8,7 +8,7 @@
     <string name="sign_out_item">Sign Out&#8230;</string>
     <string name="sign_out">Sign Out</string>
     <string name="sign_out_question">Sign out of your Paizo Library account?</string>
-    <string name="sign_out_message">Your email address and password and your Paizo titles are removed from this device, with their covers and summaries. Your tags, the types and games you chose, and the files you downloaded stay.</string>
+    <string name="sign_out_message">Your email address and password are removed from this device. Your titles, tags and downloaded files stay, and anyone who uses this device can see them. If another account signs in, its titles replace yours; the downloaded files still stay.</string>
     <string name="account_footnote">The password is kept encrypted on this device and is only sent to store.paizo.com.</string>
 
     <string name="sign_in_title">Sign In to Paizo Library</string>

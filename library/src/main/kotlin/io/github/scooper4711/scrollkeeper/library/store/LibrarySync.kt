@@ -67,6 +67,7 @@ internal class LibrarySync(
 
     private fun run(started: SyncProgress, work: suspend () -> Unit) {
         if (core.current.sync.isRunning) return
+        if (core.isListAnothers) return core.show { it.copy(sync = SyncProgress(failure = StoreWords.NOT_REPLACED)) }
         core.show { it.copy(sync = started.copy(source = core.source)) }
         // Atomic: a sync that is stopped before it has begun still ends as one, and shows that it has.
         job = core.scope.launch(start = CoroutineStart.ATOMIC) {

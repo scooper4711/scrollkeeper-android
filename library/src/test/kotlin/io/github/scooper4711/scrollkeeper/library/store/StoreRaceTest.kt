@@ -61,15 +61,14 @@ class StoreRaceTest {
         advanceUntilIdle()
         val state = store.state.value
         assertEquals(AccountState.SignedOut, state.account)
-        assertEquals(emptyList(), state.titles)
+        assertEquals(listOf("PZO1E"), state.titles.map { it.id }, "what was listed until then stays")
         assertEquals(SyncProgress(), state.sync)
         assertEquals(asked, harness.paizo.requests.size)
         val stored = harness.stored().load()
-        assertEquals(emptyList(), stored.entitlements)
-        assertEquals(emptyMap(), stored.metadata)
+        assertEquals(2, stored.entitlements.size)
         assertEquals(mapOf("PZO1E" to listOf("Mine")), stored.tags)
         assertFalse(harness.isKnownToTheEnd())
-        assertEquals(emptyList(), harness.makeSyncedStore().state.value.titles)
+        assertEquals(listOf("PZO1E"), harness.makeSyncedStore().state.value.titles.map { it.id })
     }
 
     @Test

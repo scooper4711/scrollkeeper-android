@@ -16,9 +16,16 @@ sees none of it.
 If Paizo refuses your password, Scrollkeeper keeps the time of that refusal, so that it doesn't send the password
 again in the background.
 
-Sign Out removes your email address and password, your Paizo titles, and their cover pictures and descriptions from
-your device. Your tags, the types and games you chose for titles, and the files you downloaded stay. The demo library
-needs no account, and nothing in it is asked of or sent to anyone.
+Sign Out removes your email address and password from your device. Your library list, its cover pictures and
+descriptions, your tags, the types and games you chose for titles, and the files you downloaded stay, so anyone who
+uses the app on your device can still see them. When another Paizo Library account signs in, the first one's list,
+cover pictures and descriptions are removed. Your tags, your choices and the downloaded files still stay.
+
+To tell one account from another, Scrollkeeper keeps a mark on your device: a SHA-256 hash of the email address, not
+the address itself. For an account that another one replaced, it also keeps a list of the files downloaded for it.
+Neither leaves your device, and neither is in a backup.
+
+The demo library needs no account, and nothing in it is asked of or sent to anyone.
 
 ## What stays on your device
 

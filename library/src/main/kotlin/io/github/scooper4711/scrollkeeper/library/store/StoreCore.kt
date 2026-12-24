@@ -6,12 +6,14 @@ import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.paizo.FileCoverStore
 import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import io.github.scooper4711.scrollkeeper.library.rules.EntitlementGrouper
+import io.github.scooper4711.scrollkeeper.library.stored.AccountRecords
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryRepository
 import io.github.scooper4711.scrollkeeper.library.stored.LibrarySettings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 /**
  * What the store's parts share: the library as it is stored, the state that is shown, and the queue that saves.
@@ -23,6 +25,7 @@ internal class StoreCore(val environment: LibraryEnvironment) {
     val confined: CoroutineDispatcher = environment.dispatcher.limitedParallelism(1)
     val scope = CoroutineScope(SupervisorJob() + confined)
     val state = MutableStateFlow(LibraryState(isDemo = environment.isDemo))
+    val accounts = AccountRecords(environment.dataDirectory)
     val covers = FileCoverStore(environment.coversDirectory)
 
     var snapshot = CatalogSnapshot()
@@ -35,6 +38,9 @@ internal class StoreCore(val environment: LibraryEnvironment) {
      */
     @Volatile
     var isLibraryUnknown = false
+
+    /** True while the stored list is marked as another account's than the one signed in, and that can't be changed. */
+    var isListAnothers = false
 
     private val saves = SaveQueue(scope, environment.dispatcher)
 
@@ -129,8 +135,11 @@ internal class StoreCore(val environment: LibraryEnvironment) {
         saves.put(StoredFile.UpdateChecks) { repository.saveUpdateChecks(kept) }
     }
 
-    /** Deletes what was fetched from the account, after everything that waits to be saved. */
-    fun removeAccountData() = saves.put(Any()) { repository.removeAccountData() }
+    /** Deletes what was fetched from the account, after everything that waits to be saved. Throws when it can't. */
+    suspend fun removeAccountData() {
+        awaitSaves()
+        withContext(environment.dispatcher) { repository.removeAccountData() }
+    }
 
     /** Returns once everything asked for has been saved. */
     suspend fun awaitSaves() = saves.join()

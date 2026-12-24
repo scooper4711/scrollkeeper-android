@@ -1,6 +1,8 @@
 package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.Fixtures
+import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
+import io.github.scooper4711.scrollkeeper.library.paizo.FakePaizo
 import io.github.scooper4711.scrollkeeper.library.paizo.FileCoverStore
 import io.github.scooper4711.scrollkeeper.library.paizo.START
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
@@ -8,6 +10,7 @@ import io.github.scooper4711.scrollkeeper.library.query.SortDirection
 import io.github.scooper4711.scrollkeeper.library.query.SortKey
 import io.github.scooper4711.scrollkeeper.library.stored.DownloadRecord
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
+import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,13 +66,15 @@ class LibraryStoreTest {
     }
 
     @Test
-    fun `when the user opens the app, titles without details are described, also without an account`() = runTest {
+    fun `when the user opens the app, titles without details are described, once there is an account`() = runTest {
         val harness = harness()
         harness.stored().saveEntitlements(listOf(book.copy(providedBySKU = "PZO1E")))
+        harness.stored().updateSettings { it.withCompletedFullSync(LibrarySource.Paizo) }
+        harness.makeSyncedStore()
+        assertEquals(emptyList(), harness.paizo.requests)
 
-        val store = started(harness)
-        store.start(AskedBy.User)
-        advanceUntilIdle()
+        harness.credentials = InMemoryCredentialStore(FakePaizo.ACCOUNT)
+        val store = harness.makeSyncedStore()
 
         assertEquals("Pathfinder Adventure PDF", store.state.value.title("PZO1E")?.metadata?.name)
         assertEquals(setOf("PZO1E"), store.state.value.covers)

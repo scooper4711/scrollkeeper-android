@@ -3,6 +3,7 @@ package io.github.scooper4711.scrollkeeper.screens
 import io.github.scooper4711.scrollkeeper.library.downloads.JobState
 import io.github.scooper4711.scrollkeeper.library.models.Edition
 import io.github.scooper4711.scrollkeeper.library.store.BookOnDevice
+import io.github.scooper4711.scrollkeeper.library.store.BuiltInTitles
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import java.io.File
 import java.util.Locale
@@ -22,15 +23,20 @@ sealed interface EditionControls {
 
     data object NotDownloaded : EditionControls
 
+    /** Not on this device, and nobody is signed in to download it for. */
+    data object NeedsAccount : EditionControls
+
     data object Waiting : EditionControls
 
     data class Running(val fraction: Float) : EditionControls
 
     /**
      * On this device. `file` is what Open and Share take: null for an unpacked archive, whose files have buttons of
-     * their own. A zip that isn't for reading in an app is only shared.
+     * their own. A zip that isn't for reading in an app is only shared. Downloading it again takes an account.
      */
-    data class Downloaded(val canUpdate: Boolean, val file: BookFile?, val canOpen: Boolean) : EditionControls
+    data class Downloaded(
+        val canUpdate: Boolean, val file: BookFile?, val canOpen: Boolean, val canDownloadAgain: Boolean = true
+    ) : EditionControls
 }
 
 /** A line under an edition: something to know, or a failure. */
@@ -55,11 +61,12 @@ data class EditionState(
             val book = library.books[edition.id] ?: BookOnDevice(emptyList())
             val job = library.jobs.firstOrNull { it.packageID == edition.id }
             val files = book.files.map(::BookFile)
+            val hasAccount = library.isSignedIn || edition.entitlement in BuiltInTitles
             return EditionState(
                 packageID = edition.id,
                 label = edition.label,
                 caption = caption(edition, formats),
-                controls = controls(edition, book, job?.state),
+                controls = controls(edition, book, job?.state).let { if (hasAccount) it else it.withoutAccount() },
                 notes = notes(book, job?.state),
                 files = if (edition.isUnpackedArchive) files else emptyList()
             )
@@ -74,6 +81,12 @@ data class EditionState(
             else -> EditionControls.Downloaded(
                 book.isOutdated, BookFile(book.files.first()), canOpen = !edition.isSavedElsewhere
             )
+        }
+
+        private fun EditionControls.withoutAccount(): EditionControls = when (this) {
+            EditionControls.NotDownloaded -> EditionControls.NeedsAccount
+            is EditionControls.Downloaded -> copy(canUpdate = false, canDownloadAgain = false)
+            else -> this
         }
 
         private fun notes(book: BookOnDevice, job: JobState?): List<EditionNote> = listOfNotNull(

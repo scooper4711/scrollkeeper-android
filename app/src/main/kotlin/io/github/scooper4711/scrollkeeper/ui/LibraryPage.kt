@@ -32,6 +32,7 @@ import io.github.scooper4711.scrollkeeper.R
 import io.github.scooper4711.scrollkeeper.screens.DetailsState
 import io.github.scooper4711.scrollkeeper.screens.LibraryBrowser
 import io.github.scooper4711.scrollkeeper.screens.LibraryFrame
+import io.github.scooper4711.scrollkeeper.screens.Page
 import io.github.scooper4711.scrollkeeper.screens.WindowLayout
 
 /** The library with, as the window has room, the scopes on its left and a title's details on its right. */
@@ -105,6 +106,11 @@ private fun Banners(browser: LibraryBrowser, frame: LibraryFrame) {
         Banner(
             stringResource(R.string.demo_banner), stringResource(R.string.leave_demo), isWarm = true, browser::leaveDemo
         )
+    }
+    if (frame.isSignedOut) {
+        Banner(stringResource(R.string.signed_out_banner), stringResource(R.string.sign_in_item), isWarm = true) {
+            browser.open(Page.Accounts)
+        }
     }
     if (filters.isOn) {
         Banner(filters.active, stringResource(R.string.clear_filters), isWarm = false, browser::clearFilters)

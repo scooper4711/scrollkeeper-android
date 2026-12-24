@@ -1,12 +1,16 @@
 package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.checks.UpdateCheckLog
+import io.github.scooper4711.scrollkeeper.library.models.Entitlement
 import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
+import io.github.scooper4711.scrollkeeper.library.stored.LibraryOwner
 import io.github.scooper4711.tabletopkit.accounts.Credentials
-import java.util.Locale
+import java.io.IOException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** What the account's coming and going means for the store's other parts. */
@@ -27,6 +31,9 @@ internal class LibraryAccount(
 ) {
     private val environment = core.environment
 
+    /** One coming or going of an account at a time. */
+    private val turn = Mutex()
+
     /** Takes the stored account as signed in; it is checked when it is next used. */
     fun restore() {
         val stored = environment.credentials.load()?.takeIf { it.isComplete } ?: return
@@ -34,9 +41,24 @@ internal class LibraryAccount(
     }
 
     /**
-     * Checks the account with Paizo in a session of its own, keeps it, signs the working session in with it and
-     * starts the first sync. An account with another email than the kept one replaces it: the old account's titles
-     * go, as at signing out, and a full sync lists the new one's.
+     * Finishes a change of account that the process's end cut short: another account is signed in than the one whose
+     * list is stored. True when there was something to finish. Signed out, nothing is forgotten, and a Keystore that
+     * doesn't answer looks like that.
+     */
+    suspend fun finishSwitch(): Boolean {
+        val account = core.current.account as? AccountState.SignedIn ?: return false
+        val owner = LibraryOwner.of(account.email)
+        val listed = onDisk { core.accounts.owners()[core.source.key] }
+        if (listed == owner) return false
+        // A list that nobody is named for was this account's before there were names.
+        if (listed == null) noteOwner(owner) else replaceLibrary(owner)
+        return listed != null
+    }
+
+    /**
+     * Checks the account with Paizo in a session of its own, keeps it and signs the working session in with it. The
+     * account the stored list is of goes on with it. Any other one replaces it: that list goes, and what was
+     * downloaded for it is noted. Then the library is listed in full, unless it was signed in and known already.
      *
      * When Paizo refuses the account, or it can't be kept, the answer says why and the account stays as it was,
      * signed in with the old password included. So it does when the caller is canceled before the account is kept;
@@ -51,46 +73,81 @@ internal class LibraryAccount(
             return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_IN))
         }
         currentCoroutineContext().ensureActive()
-        return withContext(NonCancellable) { keep(account) }
+        return withContext(NonCancellable) { turn.withLock { keep(account) } }
     }
 
     /**
-     * Forgets the account and what came from it: the kept password, the catalog, the metadata, the covers, the update
-     * checks and the downloads asked for, so that nothing of the account stays on the device. The user's tags, chosen
-     * types and games, and downloaded books are kept, so signing out and in again loses nothing the user made.
+     * Removes the kept account and stops everything that asks Paizo for it. All that was fetched stays, and is shown,
+     * until another account signs in: the list, the covers and the books, so signing out and in again costs nothing.
      *
      * When the kept password can't be removed, the answer says why and the account stays as it is.
      */
-    suspend fun signOut(): AccountOutcome = withContext(NonCancellable) {
+    suspend fun signOut(): AccountOutcome = withContext(NonCancellable) { turn.withLock { leave() } }
+
+    private suspend fun leave(): AccountOutcome {
         try {
             environment.credentials.delete()
         } catch (error: Exception) {
-            return@withContext AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_OUT))
+            return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_OUT))
         }
         core.show { it.copy(account = AccountState.SignedOut) }
         gate.clear()
         work.stop()
-        // Signed in again while the old work stopped: a full sync replaces what the old account listed.
-        if (core.current.isSignedIn) work.listLibrary() else forgetAccountData()
-        AccountOutcome.Done
+        environment.provider.forgetLibrary()
+        core.show { it.copy(sync = SyncProgress()) }
+        return AccountOutcome.Done
     }
 
     private suspend fun keep(account: Credentials): AccountOutcome {
-        val replacesAnotherAccount = isAnotherAccount(account, environment.credentials.load())
+        val owner = LibraryOwner.of(account.email)
+        val wasSignedIn = core.current.isSignedIn
+        val replaces: Boolean
         try {
+            replaces = preparesSwitch(owner)
             environment.credentials.save(account)
         } catch (error: Exception) {
             return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_IN))
         }
         core.show { it.copy(account = AccountState.SignedIn(account.email)) }
         gate.clear()
-        if (replacesAnotherAccount) {
+        if (replaces) {
             work.stop()
-            forgetAccountData()
+            replaceLibrary(owner)
         }
         signWorkingSessionIn(account)
-        if (!core.isKnownToTheEnd) work.listLibrary()
+        if (!wasSignedIn || !core.isKnownToTheEnd) work.listLibrary()
         return AccountOutcome.Done
+    }
+
+    /**
+     * True when the stored list isn't `owner`'s. Then it is on the disk, before the new account is, whose list it is
+     * and what was downloaded for it: a start after the process ended in between can finish the job. A list that
+     * nobody is named for, with nobody signed in, is taken for nobody's rather than for the new account's.
+     */
+    private suspend fun preparesSwitch(owner: String): Boolean {
+        val kept = environment.credentials.load()?.takeIf { it.isComplete }
+        val listed = core.snapshot.entitlements
+        return onDisk {
+            val named = core.accounts.owners()[core.source.key]
+            val present = named ?: kept?.let { LibraryOwner.of(it.email) } ?: LibraryOwner.NOBODY
+            if (present == owner) return@onDisk false
+            noteDownloads(present, listed)
+            if (named == null) core.accounts.setOwner(core.source, present)
+            true
+        }
+    }
+
+    /** Not the files of another store's titles, nor of the free ones, which are in every library. */
+    private fun noteDownloads(owner: String, titles: List<Entitlement>) {
+        val (own, foreign) = titles.partition { it.source == core.source }
+        val left = (foreign + environment.builtInTitles.map { it.entitlement }).map { it.packageID }.toSet()
+        val listed = own.map { it.packageID }.toSet()
+        val records = core.repository.loadDownloads()
+        val books = environment.booksDirectory
+        core.accounts.noteFormerDownloads(
+            core.source, owner, records.filesBelow(books) { it in listed },
+            others = records.filesBelow(books) { it !in listed && it !in left }
+        )
     }
 
     /**
@@ -105,31 +162,43 @@ internal class LibraryAccount(
         }
     }
 
-    /** True when `new` has another email than `kept`, whatever its case and the spaces around it. */
-    private fun isAnotherAccount(new: Credentials, kept: Credentials?): Boolean =
-        kept != null && kept.isComplete && normalized(kept.email) != normalized(new.email)
-
-    private fun normalized(email: String): String = email.trim().lowercase(Locale.ROOT)
-
-    /** Forgets what the account listed, and what Paizo's session keeps of it. The next sync is a full one. */
-    private suspend fun forgetAccountData() {
+    /**
+     * Forgets what the old account listed, and what Paizo's session keeps of it. The list is nobody's until nothing
+     * of it is on the disk, and then the new `owner`'s. When something can't be removed, the next start tries again,
+     * and meanwhile no account can take the list for its own. While the old mark can't be changed, nothing is listed:
+     * the new account's titles would be stored under the old one's name.
+     */
+    private suspend fun replaceLibrary(owner: String) {
+        val isNobodys = noteOwner(LibraryOwner.NOBODY)
+        core.isListAnothers = !isNobodys
         environment.provider.forgetLibrary()
-        forgetLibrary()
-        // Only now: a sync that ran to its end while being stopped has marked itself complete.
-        core.markKnownToTheEnd(false)
-        core.saveSettings()
-    }
-
-    private fun forgetLibrary() {
         core.snapshot = CatalogSnapshot(tags = core.snapshot.tags, choices = core.snapshot.choices)
         core.checkLog = UpdateCheckLog()
         core.isLibraryUnknown = false
         work.forget()
         core.show { it.copy(sync = SyncProgress(), lastUpdateCheck = null) }
         core.covers.removeAll()
-        core.removeAccountData()
         core.rebuildTitles()
+        // Only now: a sync that ran to its end while being stopped has marked itself complete.
+        core.markKnownToTheEnd(false)
+        core.saveSettings()
+        try {
+            core.removeAccountData()
+        } catch (_: IOException) {
+            return
+        }
+        if (noteOwner(owner)) core.isListAnothers = false
     }
+
+    /** False when it can't be written: the mark that is there stays, and the next start sees to it. */
+    private suspend fun noteOwner(owner: String): Boolean = try {
+        onDisk { core.accounts.setOwner(core.source, owner) }
+        true
+    } catch (_: IOException) {
+        false
+    }
+
+    private suspend fun <Result> onDisk(work: () -> Result): Result = withContext(environment.dispatcher) { work() }
 
     private companion object {
         const val INCOMPLETE = "Enter both the email address and the password of your Paizo Library account."

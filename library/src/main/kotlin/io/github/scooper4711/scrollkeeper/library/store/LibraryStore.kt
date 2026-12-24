@@ -60,7 +60,7 @@ class LibraryStore(environment: LibraryEnvironment) {
     suspend fun signIn(email: String, password: String): AccountOutcome =
         withContext(core.confined) { parts.account.signIn(Credentials(email, password)) }
 
-    /** Forgets the account and what was fetched with it. The tags, the choices and the books stay. */
+    /** Forgets the account. What was fetched with it stays until another account signs in; the books stay then too. */
     suspend fun signOut(): AccountOutcome = withContext(core.confined) { parts.account.signOut() }
 
     /** The user looks at the title: the moment to learn whether its downloads are still current. */

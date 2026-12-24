@@ -56,7 +56,7 @@ class AccountSwitchTest {
 
         assertNotNull(store.state.value.title("PZO2E"))
         assertNull(store.state.value.title("PZO1E"))
-        assertEquals(1, harness.paizo.forgotten)
+        assertEquals(2, harness.paizo.forgotten, "at signing out, and when the other one signed in")
     }
 
     @Test
