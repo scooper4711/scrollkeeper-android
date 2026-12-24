@@ -61,6 +61,7 @@ private fun PaizoAccount(account: AccountsState, browser: LibraryBrowser) {
         }
         Note(stringResource(R.string.account_footnote))
         if (account.formerFiles.isNotEmpty()) FormerFilesOffer(account.formerFiles, browser.actions::removeFormerFiles)
+        RemoveLibrary(browser::removeLibrary)
     }
     if (asksSignOut) SignOutQuestion(onDismiss = { asksSignOut = false }, onSignOut = browser::signOut)
 }

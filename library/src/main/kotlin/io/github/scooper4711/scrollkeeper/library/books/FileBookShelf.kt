@@ -61,6 +61,11 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
         repository.updateDownloads { records -> DownloadRecords(records.downloads.filterValues { it.file != path }) }
     }
 
+    override fun deleteAll() {
+        repository.loadDownloads().downloads.values.forEach { deleteFiles(it.file) }
+        repository.updateDownloads { DownloadRecords() }
+    }
+
     private fun files(edition: Edition, records: DownloadRecords): List<File> {
         val record = records.downloads[edition.id] ?: return emptyList()
         val file = File(root, record.file)

@@ -13,11 +13,17 @@
     <string name="former_banner">An earlier account left %1$s on this device.</string>
     <string name="former_review">Review</string>
     <string name="former_heading">Files of an Earlier Account</string>
-    <string name="former_text">%1$s from an account that was signed in before are still on this device. Your library doesn\'t have these titles.</string>
+    <string name="former_text">Still on this device, from an account that was signed in before: %1$s. Your library doesn\'t have these titles.</string>
     <string name="former_remove_item">Remove Files&#8230;</string>
     <string name="former_question">Remove %1$s?</string>
     <string name="former_warning">They are deleted from this device. Some of these may no longer be available from the store.</string>
     <string name="former_remove">Remove</string>
+    <string name="remove_library_item">Remove Library from This Device&#8230;</string>
+    <string name="remove_library_question">Remove the library from this device?</string>
+    <string name="remove_library_message">Your email address and password, the list of your titles and their covers are removed. What you own at the store isn\'t affected. To remove more, choose it here:</string>
+    <string name="remove_library_tags">My tags, and the types and games I chose</string>
+    <string name="remove_library_books">All downloaded files</string>
+    <string name="remove_library">Remove</string>
     <string name="account_footnote">The password is kept encrypted on this device and is only sent to store.paizo.com.</string>
 
     <string name="sign_in_title">Sign In to Paizo Library</string>

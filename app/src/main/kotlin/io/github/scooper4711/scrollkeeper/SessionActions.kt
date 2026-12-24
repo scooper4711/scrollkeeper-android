@@ -4,6 +4,7 @@ import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
+import io.github.scooper4711.scrollkeeper.library.store.AlsoRemoved
 import io.github.scooper4711.scrollkeeper.library.store.LibrarySession
 import io.github.scooper4711.scrollkeeper.library.store.LibraryStore
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
@@ -31,6 +32,8 @@ internal class SessionActions(private val session: LibrarySession) : LibraryActi
     override suspend fun signIn(email: String, password: String): AccountOutcome = store.signIn(email, password)
 
     override suspend fun signOut(): AccountOutcome = store.signOut()
+
+    override suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome = store.removeLibrary(also)
 
     override fun dismissFormerNotice() = store.dismissFormerNotice()
 

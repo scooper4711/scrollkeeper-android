@@ -4,6 +4,7 @@ import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
+import io.github.scooper4711.scrollkeeper.library.store.AlsoRemoved
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 
 /**
@@ -37,6 +38,9 @@ interface AccountActions {
 
     /** Forgets the account. What was fetched with it stays until another account signs in; the books stay then too. */
     suspend fun signOut(): AccountOutcome
+
+    /** Removes the account, its list and its covers from this device; the tags and the books only when chosen. */
+    suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome
 
     /** The user has read that an earlier account left books on this device. */
     fun dismissFormerNotice()

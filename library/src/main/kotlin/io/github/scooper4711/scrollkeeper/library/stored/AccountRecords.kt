@@ -3,6 +3,7 @@ package io.github.scooper4711.scrollkeeper.library.stored
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.Locale
 import kotlinx.serialization.Serializable
@@ -75,6 +76,11 @@ class AccountRecords(directory: File) {
         val left = formerDownloads().map { entry -> entry.copy(files = entry.files.filter { it.path !in paths }) }
         StoredJson.write(formerFile, former, left.filter { it.files.isNotEmpty() })
     }
+
+    /** Deletes both files, so that nothing here says whose library was on this device. */
+    @Synchronized
+    @Throws(IOException::class)
+    fun removeAll() = listOf(ownersFile, formerFile).forEach { Files.deleteIfExists(it.toPath()) }
 
     private companion object {
         val owners = MapSerializer(String.serializer(), String.serializer())

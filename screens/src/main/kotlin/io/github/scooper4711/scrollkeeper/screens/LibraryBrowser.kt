@@ -4,6 +4,7 @@ import io.github.scooper4711.scrollkeeper.library.query.LibraryQuery
 import io.github.scooper4711.scrollkeeper.library.query.LibraryScope
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
+import io.github.scooper4711.scrollkeeper.library.store.AlsoRemoved
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 import kotlinx.coroutines.CoroutineScope
@@ -72,7 +73,7 @@ class LibraryBrowser(
 
     private val mutableSignOutProblem = MutableStateFlow("")
 
-    /** Why signing out failed; empty when it didn't. */
+    /** Why signing out, or removing the library, failed; empty when it didn't. */
     val signOutProblem: StateFlow<String> = mutableSignOutProblem.asStateFlow()
 
     val signIn = SignInForm(actions, main) { move { it.copy(page = Page.Accounts) } }
@@ -175,9 +176,17 @@ class LibraryBrowser(
         mutableNotice.value = ""
     }
 
-    fun signOut() {
+    fun signOut() = leaving { actions.signOut() }
+
+    /** Removes the library from this device. What was looked for in it is forgotten too. */
+    fun removeLibrary(also: AlsoRemoved) = leaving {
+        mutableQuery.value = LibraryQuery()
+        actions.removeLibrary(also)
+    }
+
+    private fun leaving(leave: suspend () -> AccountOutcome) {
         main.launch {
-            val outcome = actions.signOut()
+            val outcome = leave()
             mutableSignOutProblem.value = if (outcome is AccountOutcome.Refused) outcome.message else ""
         }
     }

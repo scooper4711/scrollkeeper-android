@@ -11,7 +11,10 @@ internal object StoreWords {
     const val SYNC = "Loading your library failed."
     const val NOT_REPLACED = "Loading your library failed: the list of the account before can't be replaced on this " +
         "device. Check that there is free space, then close Scrollkeeper and open it again."
+    const val NOT_REMOVED = "Removing the library failed: some of it is still on this device. Try again."
     const val SIGN_IN = "Signing in failed."
+    const val NOT_KEPT = "Signing in failed: the account can't be stored on this device. " +
+        "Check that there is free space."
     const val SIGN_OUT = "Signing out failed."
 
     /**
