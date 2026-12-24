@@ -47,4 +47,12 @@ interface BookShelf {
     /** Deletes the book's files, then its record. Nothing happens for one that isn't downloaded. */
     @Throws(IOException::class)
     fun delete(edition: Edition)
+
+    /** Deletes the book at `path` below the books folder, whatever title it was, and the records that name it. */
+    @Throws(IOException::class)
+    fun delete(path: String)
+
+    /** Deletes every book there is a record of, then the records. A file the app has no record of stays. */
+    @Throws(IOException::class)
+    fun deleteAll()
 }

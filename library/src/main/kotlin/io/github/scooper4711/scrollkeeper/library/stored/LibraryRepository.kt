@@ -44,12 +44,21 @@ class LibraryRepository(private val directory: File) {
         get() = synchronized(lock) { unreadable.toSet() }
 
     /**
+     * True when the last `load` read the list of what the account owns. False when that file is missing or can't be
+     * read: whatever the settings say of it, the library has to be listed again.
+     */
+    var hasCatalog = false
+        private set
+
+    /**
      * The stored catalog. Files that are missing or unreadable give empty parts; `unreadableFiles` then names the
      * user's own.
      */
     fun load(): CatalogSnapshot = synchronized(lock) {
+        val entitlements = StoredJson.read(file(CATALOG), entitlementsSerializer)
+        hasCatalog = entitlements != null
         CatalogSnapshot(
-            entitlements = StoredJson.read(file(CATALOG), entitlementsSerializer).orEmpty(),
+            entitlements = entitlements.orEmpty(),
             metadata = StoredJson.read(file(METADATA), metadataSerializer).orEmpty(),
             tags = readUserData(UserDataFile.Tags, tagsSerializer),
             choices = readUserData(UserDataFile.Choices, choicesSerializer)
@@ -97,6 +106,16 @@ class LibraryRepository(private val directory: File) {
     @Throws(IOException::class)
     fun removeAccountData() = synchronized(lock) {
         for (name in listOf(CATALOG, METADATA, UPDATE_CHECKS)) Files.deleteIfExists(file(name).toPath())
+    }
+
+    /** Deletes the user's tags, types and games, those that were set aside too. Only for a user who chose that. */
+    @Throws(IOException::class)
+    fun removeUserData() = synchronized(lock) {
+        for (kind in UserDataFile.entries) {
+            Files.deleteIfExists(file(kind.fileName).toPath())
+            StoredJson.setAsideCopies(file(kind.fileName)).forEach { Files.deleteIfExists(it.toPath()) }
+            unreadable.remove(kind)
+        }
     }
 
     fun loadSettings(): LibrarySettings = synchronized(lock) { settings.load() }

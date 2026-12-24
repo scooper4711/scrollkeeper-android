@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The scroll in one color, which Android tints; the lines of writing are holes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M35,27.5 H73 A4.5,4.5 0 0 1 73,36.5 H35 A4.5,4.5 0 0 1 35,27.5 Z
+            M35,71.5 H73 A4.5,4.5 0 0 1 73,80.5 H35 A4.5,4.5 0 0 1 35,71.5 Z" />
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M37,38.5 H71 V69.5 H37 Z M43,44 V47 H65 V44 Z M43,52.5 V55.5 H65 V52.5 Z
+            M43,61 V64 H57 V61 Z" />
+</vector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folders a book is handed on from (FileProvider), the library's and the demo's: AppFolders names them
+     too, and a test compares them. -->
+<paths>
+    <files-path name="books" path="Books/" />
+    <files-path name="demo" path="Demo/Books/" />
+</paths>

@@ -46,20 +46,37 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
         val record = DownloadRecord(place.path, downloaded, place.isArchive)
         repository.updateDownloads { it.with(edition.id, record) }
         synchronized(promised) { promised.remove(edition.id) }
-        if (before != null && before.file != place.path) deleteFiles(before)
+        if (before != null && before.file != place.path) deleteFiles(before.file)
     }
 
     override fun delete(edition: Edition) {
         val record = repository.loadDownloads().downloads[edition.id] ?: return
-        deleteFiles(record)
+        deleteFiles(record.file)
         repository.updateDownloads { it.without(edition.id) }
+    }
+
+    override fun delete(path: String) {
+        require(DownloadRecord.staysInside(path)) { "Only a book below the books folder is deleted" }
+        deleteFiles(path)
+        repository.updateDownloads { records -> DownloadRecords(records.downloads.filterValues { it.file != path }) }
+    }
+
+    override fun deleteAll() {
+        repository.loadDownloads().downloads.values.forEach { deleteFiles(it.file) }
+        repository.updateDownloads { DownloadRecords() }
     }
 
     private fun files(edition: Edition, records: DownloadRecords): List<File> {
         val record = records.downloads[edition.id] ?: return emptyList()
+        val files = filesOnDisk(record)
+        return if (record.archive) BookNames.inReadingOrder(files, File(root, record.file)) else files
+    }
+
+    /** In no particular order: that is work, and not needed to know whether a book is there. */
+    private fun filesOnDisk(record: DownloadRecord): List<File> {
         val file = File(root, record.file)
         return when {
-            record.archive -> FinishedFiles.under(file).sortedWith(BookNames.readingOrder)
+            record.archive -> FinishedFiles.under(file)
             file.isFile -> listOf(file)
             else -> emptyList()
         }
@@ -68,7 +85,7 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
     private fun isOutdated(edition: Edition, records: DownloadRecords): Boolean {
         val updated = edition.entitlement.dateUpdated ?: return false
         val record = records.downloads[edition.id] ?: return false
-        return updated > record.downloaded && files(edition, records).isNotEmpty()
+        return updated > record.downloaded && filesOnDisk(record).isNotEmpty()
     }
 
     /** False when Paizo has replaced a PDF with a zip or the other way around, which needs another kind of place. */
@@ -82,8 +99,8 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
         return paths.firstOrNull { it.lowercase() !in taken } ?: paths.last()
     }
 
-    private fun deleteFiles(record: DownloadRecord) {
-        val file = File(root, record.file)
+    private fun deleteFiles(path: String) {
+        val file = File(root, path)
         file.deleteTree()
         // The title's folder goes with its last book; `delete` leaves a folder that holds anything.
         file.parentFile?.takeIf { it != root }?.delete()

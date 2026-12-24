@@ -16,12 +16,15 @@ data class DownloadRecord(
     val archive: Boolean
 ) {
     init {
-        require(file.split('/').none { it in refusedParts }) { "A download's path must stay in the books folder" }
+        require(staysInside(file)) { "A download's path must stay in the books folder" }
     }
 
-    private companion object {
+    companion object {
         /** The empty part stands for an absolute path, a doubled slash and no path at all. */
-        val refusedParts = setOf("", ".", "..")
+        private val refusedParts = setOf("", ".", "..")
+
+        /** False for a path that could lead out of the books folder, or be that folder. */
+        fun staysInside(path: String): Boolean = path.split('/').none { it in refusedParts }
     }
 }
 
@@ -37,6 +40,12 @@ data class DownloadRecords(val downloads: Map<String, DownloadRecord> = emptyMap
         DownloadRecords(downloads + (packageID to record))
 
     fun without(packageID: String): DownloadRecords = DownloadRecords(downloads - packageID)
+
+    /** The files of the recorded packages that `includes` picks, where they are below `folder`, with their sizes. */
+    fun filesBelow(folder: File, includes: (packageID: String) -> Boolean): List<FormerFile> =
+        downloads.filterKeys(includes).values.map { record ->
+            FormerFile(record.file, FinishedFiles.sizeOf(File(folder, record.file)))
+        }.filter { it.size > 0 }
 
     /** The finished files below `folder` that no record names, for the app to offer to delete. */
     fun filesWithoutRecord(folder: File): List<File> {

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words that never change. What depends on the library is the screens module's. -->
+<resources>
+    <string name="app_name">Scrollkeeper</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="download">Download</string>
+
+    <!-- About; the notices and the links\' names are the kit\'s. -->
+    <string name="about_app">About Scrollkeeper</string>
+    <string name="about_tagline">An unofficial library manager for your Paizo purchases.</string>
+    <string name="url_tip" translatable="false">https://ko-fi.com/coop207627</string>
+    <string name="url_contact" translatable="false">https://github.com/scooper4711/scrollkeeper-android/issues</string>
+    <string name="url_privacy" translatable="false">https://github.com/scooper4711/scrollkeeper-android/blob/main/PRIVACY.md</string>
+</resources>

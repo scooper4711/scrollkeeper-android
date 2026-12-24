@@ -41,8 +41,18 @@ class OwnFilesTest {
         LibraryRepository(folder).updateSettings { settings }
         assertSameJson(
             """{"version":1,"completedFullSync":["paizo"],"metadataVersion":4,"view":"list",
-                "sort":{"key":"added","direction":"descending"}}""",
+                "sort":{"key":"added","direction":"descending"},"knowsBooksGoWithApp":false}""",
             text("settings.json")
+        )
+        assertEquals(settings, LibraryRepository(folder).loadSettings())
+    }
+
+    @Test
+    fun `settings from before the notice and the refusal were kept are read as they were`() {
+        write(
+            "settings.json",
+            """{"version":1,"completedFullSync":["paizo"],"metadataVersion":4,"view":"list",
+                "sort":{"key":"added","direction":"descending"}}"""
         )
         assertEquals(settings, LibraryRepository(folder).loadSettings())
     }
