@@ -13,6 +13,7 @@
 
     <string name="not_available">Not available from Paizo</string>
     <string name="waiting">Waiting</string>
+    <string name="needs_account">Sign in to download</string>
     <string name="downloading">Downloading</string>
     <string name="update">Update</string>
     <string name="open">Open</string>

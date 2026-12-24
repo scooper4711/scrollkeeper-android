@@ -77,22 +77,25 @@ class LibraryAccountTest {
     }
 
     @Test
-    fun `signing out forgets the account and its library`() = runTest {
+    fun `signing out forgets the account and keeps its library`() = runTest {
         val harness = StoreHarness(this, temporary)
         val store = harness.makeSyncedStore()
-        val covers = FileCoverStore(File(harness.data, "Covers"))
-        assertEquals(setOf("PZO1E.jpg"), covers.storedFileNames())
+        val before = store.state.value
 
         assertEquals(AccountOutcome.Done, store.signOut())
         store.awaitIdle()
 
-        assertEquals(AccountState.SignedOut, store.state.value.account)
+        assertEquals(before.copy(account = AccountState.SignedOut, sync = SyncProgress()), store.state.value)
         assertNull(harness.credentials.load())
-        assertTrue(store.state.value.titles.isEmpty() && store.state.value.covers.isEmpty())
-        assertEquals(emptySet(), covers.storedFileNames())
-        assertFalse(harness.isKnownToTheEnd())
         assertEquals(1, harness.paizo.forgotten)
-        assertTrue(harness.makeSyncedStore().state.value.titles.isEmpty())
+        val asked = harness.paizo.requests.size
+        val reopened = harness.makeSyncedStore()
+        reopened.checkForUpdates("PZO1E")
+        reopened.checkForNewTitles()
+        reopened.awaitIdle()
+        assertEquals(before.titles, reopened.state.value.titles)
+        assertEquals(before.covers, reopened.state.value.covers)
+        assertEquals(asked, harness.paizo.requests.size, "nothing is asked of Paizo without an account")
     }
 
     @Test
@@ -113,14 +116,18 @@ class LibraryAccountTest {
     }
 
     @Test
-    fun `signing in after signing out starts a full sync`() = runTest {
+    fun `signing in again shows the library at once, and lists it in full`() = runTest {
         val harness = StoreHarness(this, temporary)
         val store = harness.makeSyncedStore()
         store.signOut()
 
+        val pages = harness.paizo.count("customer-library")
+
         store.signIn(FakePaizo.ACCOUNT)
+        assertEquals(2, store.state.value.titles.size)
         store.awaitIdle()
 
+        assertTrue(harness.paizo.count("customer-library") > pages)
         assertEquals(AccountState.SignedIn(FakePaizo.EMAIL), store.state.value.account)
         assertEquals(2, store.state.value.titles.size)
         assertTrue(harness.isKnownToTheEnd())

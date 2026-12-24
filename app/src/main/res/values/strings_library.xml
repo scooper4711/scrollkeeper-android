@@ -22,6 +22,7 @@
     <string name="hides_choices">Hides the choices</string>
     <string name="clear_filters">Clear Filters</string>
 
+    <string name="signed_out_banner">You\'re signed out. Your titles and downloaded files are still here.</string>
     <string name="demo_banner">Demo library: sample titles with placeholder files.</string>
     <string name="demo_account">This is the demo library. To use your own accounts, leave the demo first.</string>
     <string name="leave_demo">Leave Demo</string>

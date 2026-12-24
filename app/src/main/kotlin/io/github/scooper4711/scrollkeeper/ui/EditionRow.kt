@@ -83,6 +83,7 @@ private fun Controls(edition: EditionState, handlers: DetailsHandlers) {
     when (val controls = edition.controls) {
         EditionControls.NotAvailable -> Note(stringResource(R.string.not_available))
         EditionControls.NotDownloaded -> NamedButton(R.string.download, edition.label, onDownload)
+        EditionControls.NeedsAccount -> Note(stringResource(R.string.needs_account))
         EditionControls.Waiting -> Pending(onCancel) { Note(stringResource(R.string.waiting)) }
         is EditionControls.Running -> Pending(onCancel) {
             val name = stringResource(R.string.downloading)
@@ -121,7 +122,7 @@ private fun DownloadedControls(
             if (controls.canOpen) NamedButton(R.string.open, edition.label) { handlers.onOpen(file) }
             ShareButton(file, handlers)
         }
-        MoreForDownload(edition, handlers)
+        MoreForDownload(edition, controls.canDownloadAgain, handlers)
     }
 }
 
@@ -134,20 +135,22 @@ private fun ShareButton(file: BookFile, handlers: DetailsHandlers) {
 }
 
 @Composable
-private fun MoreForDownload(edition: EditionState, handlers: DetailsHandlers) {
+private fun MoreForDownload(edition: EditionState, canDownloadAgain: Boolean, handlers: DetailsHandlers) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_for_download))
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.download_again)) },
-                onClick = {
-                    isOpen = false
-                    handlers.onDownload(edition.packageID)
-                },
-            )
+            if (canDownloadAgain) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.download_again)) },
+                    onClick = {
+                        isOpen = false
+                        handlers.onDownload(edition.packageID)
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.delete_download), color = MaterialTheme.colorScheme.error) },
                 onClick = {

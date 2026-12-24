@@ -6,8 +6,11 @@ import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
 import io.github.scooper4711.scrollkeeper.library.query.LibraryFacets
+import io.github.scooper4711.scrollkeeper.library.store.AccountState
+import io.github.scooper4711.scrollkeeper.library.store.BookOnDevice
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
+import java.io.File
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -84,6 +87,18 @@ class DetailsStateTest {
         assertEquals(EditionControls.Running(0.5f), edition("rules-pdf", running).controls)
         val none = SampleLibrary.titles(entitlements = listOf(SampleLibrary.entitlement("none", "Sample", "S", "")))
         assertEquals(EditionControls.NotAvailable, edition("none", SampleLibrary.library(none)).controls)
+    }
+
+    @Test
+    fun `signed out, a download needs an account, and one on the device opens but isn't fetched again`() {
+        val books = mapOf("rules-pdf" to BookOnDevice(listOf(File("Rules.pdf")), isOutdated = true))
+        val signedOut = SampleLibrary.library(books = books).copy(account = AccountState.SignedOut)
+
+        assertEquals(EditionControls.NeedsAccount, edition("rules-epub", signedOut).controls)
+        val downloaded = assertIs<EditionControls.Downloaded>(edition("rules-pdf", signedOut).controls)
+        assertTrue(downloaded.canOpen && !downloaded.canUpdate && !downloaded.canDownloadAgain)
+        assertTrue(LibraryFrame.of(signedOut).isSignedOut && !LibraryFrame.of(SampleLibrary.library()).isSignedOut)
+        assertFalse(LibraryFrame.of(LibraryState(isLoaded = true)).isSignedOut, "without titles the page says it")
     }
 
     @Test

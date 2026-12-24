@@ -38,6 +38,12 @@ data class DownloadRecords(val downloads: Map<String, DownloadRecord> = emptyMap
 
     fun without(packageID: String): DownloadRecords = DownloadRecords(downloads - packageID)
 
+    /** The files of the recorded packages that `includes` picks, where they are below `folder`, with their sizes. */
+    fun filesBelow(folder: File, includes: (packageID: String) -> Boolean): List<FormerFile> =
+        downloads.filterKeys(includes).values.map { record ->
+            FormerFile(record.file, FinishedFiles.under(File(folder, record.file)).sumOf { it.length() })
+        }.filter { it.size > 0 }
+
     /** The finished files below `folder` that no record names, for the app to offer to delete. */
     fun filesWithoutRecord(folder: File): List<File> {
         val (archives, files) = downloads.values.partition { it.archive }

@@ -25,6 +25,8 @@ data class LibraryFrame(
     val sort: LibrarySort = LibrarySort(),
     val status: List<StatusLine> = emptyList(),
     val isDemo: Boolean = false,
+    /** True while the titles are those of an account that has signed out. */
+    val isSignedOut: Boolean = false,
     val canCheckForNewTitles: Boolean = false
 ) {
     companion object {
@@ -33,6 +35,7 @@ data class LibraryFrame(
             sort = library.sort,
             status = StatusLine.of(library),
             isDemo = library.isDemo,
+            isSignedOut = library.isLoaded && !library.isSignedIn && library.titles.isNotEmpty(),
             canCheckForNewTitles = library.isSignedIn && !library.sync.isRunning
         )
     }
