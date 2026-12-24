@@ -33,6 +33,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+        // The release under a name and an ID of its own, to try on a device beside the real app. Unsigned too.
+        create("trial") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".trial"
+            versionNameSuffix = "-trial"
+        }
     }
 
     buildFeatures { compose = true }
