@@ -26,6 +26,10 @@ internal class StoreCore(val environment: LibraryEnvironment) {
     val scope = CoroutineScope(SupervisorJob() + confined)
     val state = MutableStateFlow(LibraryState(isDemo = environment.isDemo))
     val accounts = AccountRecords(environment.dataDirectory)
+
+    /** The way to Paizo's library for all but signing in and out: it doesn't send a refused password again. */
+    val provider = GuardedProvider(this)
+
     val covers = FileCoverStore(environment.coversDirectory)
 
     var snapshot = CatalogSnapshot()

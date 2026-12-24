@@ -21,23 +21,14 @@ import kotlinx.coroutines.withContext
  * Asks the store for the link of a file, for the downloads. A free file of the app's own has its public address, and
  * nothing is asked for it.
  *
- * A download runs in the background, also in a process that Android started with no user there. So a link is asked
- * for without the user, and a password that Paizo refused is not sent for it, unless the user has just asked for
- * that very file: then it is tried once.
+ * A download runs in the background, also in a process that Android started with no user there.
  */
 internal class StoreLinks(
     private val core: StoreCore,
-    private val gate: SignInGate,
     /** Reads the stored library and the kept account, unless that is done. */
     private val load: suspend () -> Unit
 ) : LinkSource {
-    private val askedByUser = mutableSetOf<String>()
     private val asking = mutableSetOf<Job>()
-
-    /** The user asked for this file, by downloading it or trying it again. */
-    fun noteUserAsked(packageID: String) {
-        askedByUser += packageID
-    }
 
     /**
      * Throws `ConnectionLost` when Paizo couldn't be reached, which the run tries again by itself. Anything else ends
@@ -66,9 +57,8 @@ internal class StoreLinks(
         val file = RemoteFile(edition.entitlement)
         val store = edition.entitlement.source.label
         if (file.isPublic) return DownloadLink(file.filePath, store)
-        val by = if (askedByUser.remove(edition.id)) AskedBy.User else AskedBy.Background
         if (!core.current.isSignedIn) throw PaizoError.CredentialsMissing()
-        return DownloadLink(gate.asking(by) { core.environment.provider.downloadURL(file) }, store)
+        return DownloadLink(core.provider.downloadURL(file), store)
     }
 
     /** Never the client's own exception or its message: what is thrown here is stored with the download. */

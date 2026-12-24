@@ -34,7 +34,6 @@ data class AlsoRemoved(
 /** The account the library is read with: taking the kept one up at launch, signing in and signing out. */
 internal class LibraryAccount(
     private val core: StoreCore,
-    private val gate: SignInGate,
     private val work: AccountWork
 ) {
     private val environment = core.environment
@@ -123,7 +122,7 @@ internal class LibraryAccount(
             return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_OUT))
         }
         core.show { it.copy(account = AccountState.SignedOut) }
-        gate.clear()
+        core.provider.clearRefusal()
         work.stop()
         environment.provider.forgetLibrary()
         core.show { it.copy(sync = SyncProgress()) }
@@ -142,7 +141,7 @@ internal class LibraryAccount(
             return AccountOutcome.Refused(StoreWords.text(error, otherwise))
         }
         core.show { it.copy(account = AccountState.SignedIn(account.email)) }
-        gate.clear()
+        core.provider.clearRefusal()
         if (replaces) {
             work.stop()
             replaceLibrary(owner)

@@ -12,21 +12,19 @@ internal class StoreParts(environment: LibraryEnvironment) {
     val core = StoreCore(environment)
     val artwork = Artwork(core)
     val userData = UserData(core)
-    private val gate = SignInGate(core)
-    val downloads = StoreDownloads(core, gate, ::load)
+    val downloads = StoreDownloads(core, ::load)
     val sync: LibrarySync = LibrarySync(
         core,
-        gate,
         SyncFollowers(
             afterPage = ::describeTitles,
             afterListing = { updateChecks.recordListing(it) },
             afterCompleteSync = ::afterCompleteSync
         )
     )
-    val updateChecks = UpdateChecks(core, gate, sync::startFullSync)
+    val updateChecks = UpdateChecks(core, sync::startFullSync)
     val former = FormerFilesOffer(core)
     val account = LibraryAccount(
-        core, gate,
+        core,
         AccountWork(stop = ::stopAccountWork, forget = ::forgetAccountWork, listLibrary = sync::startFullSync)
     )
     private val loading = Mutex()

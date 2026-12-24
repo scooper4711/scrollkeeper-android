@@ -24,7 +24,6 @@ internal class SyncFollowers(
  */
 internal class LibrarySync(
     private val core: StoreCore,
-    private val gate: SignInGate,
     private val followers: SyncFollowers
 ) {
     private var job: Job? = null
@@ -34,7 +33,7 @@ internal class LibrarySync(
         if (!core.current.isSignedIn) return
         run(SyncProgress(isRunning = true, total = core.current.sync.total)) {
             val seen = mutableSetOf<String>()
-            core.environment.provider.fetchAll(pagesAtOnce) { page ->
+            core.provider.fetchAll(pagesAtOnce) { page ->
                 seen += page.entitlements.map { it.packageID }
                 merge(page)
             }
@@ -51,7 +50,7 @@ internal class LibrarySync(
         if (!core.isKnownToTheEnd) return startFullSync()
         val known = core.snapshot.entitlements.filter { it.source == core.source }.map { it.packageID }.toSet()
         run(SyncProgress(isRunning = true, total = core.current.sync.total, isRefresh = true)) {
-            core.environment.provider.fetchNew(known, ::merge)
+            core.provider.fetchNew(known, ::merge)
             core.markKnownToTheEnd(true)
         }
     }
@@ -74,8 +73,7 @@ internal class LibrarySync(
             var failure = ""
             var isComplete = false
             try {
-                // Started by the user: by opening the app, or by asking in it.
-                gate.asking(AskedBy.User) { work() }
+                work()
                 isComplete = true
             } catch (_: CancellationException) {
                 // Stopped by the user or by a sign-out: no failure to tell.
