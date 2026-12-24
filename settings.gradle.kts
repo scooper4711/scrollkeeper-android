@@ -17,7 +17,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "scrollkeeper-android"
-include(":library")
+include(":library", ":device")
 
 // tabletop-kit-android's modules, from the `kit` submodule.
 include(":kit-files", ":kit-http", ":kit-accounts")
