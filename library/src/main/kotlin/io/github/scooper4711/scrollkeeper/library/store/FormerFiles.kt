@@ -19,27 +19,29 @@ data class FormerFiles(
 /** Offers to remove what an earlier account left, and removes it when the user says so (scrollkeeper#185). */
 internal class FormerFilesOffer(private val core: StoreCore) {
     private val environment = core.environment
-    private var isNew = false
 
-    /** Another account's sign-in replaced the list: the offer waits until the new one is known to its end. */
-    fun noteReplaced() {
-        isNew = true
-        withdraw()
-    }
-
-    /** The user has read that there are such files. The offer itself stays. */
+    /**
+     * The user has read that there are such files: they opened Accounts, which offers them. That is on purpose
+     * another moment than the Apple app's, whose line has a Keep button. The offer itself stays.
+     */
     fun dismissNotice() {
-        isNew = false
+        core.changeSettings { it.copy(tellsOfFormerFiles = false) }
         core.show { it.copy(former = it.former.copy(isNew = false)) }
     }
 
+    /** Before another account's list is known to its end, and signed out, there is nothing to offer. */
     fun withdraw() = core.show { it.copy(former = FormerFiles()) }
 
     /** Looks at what there is to offer, once the whole library is known to be that of the signed-in account. */
     suspend fun refresh() {
         val files = offered()
-        val former = FormerFiles(files.size, files.sumOf(FormerFile::size), isNew && files.isNotEmpty())
+        val former = FormerFiles(files.size, files.sumOf(FormerFile::size), isNew(files))
         core.show { it.copy(former = former) }
+    }
+
+    /** Counts again as the user is asked about them. While the library is being listed the last count stands. */
+    suspend fun recount() {
+        if (!core.current.sync.isRunning) refresh()
     }
 
     /** Removes what is offered at this moment. What can't be deleted stays, and stays on offer. */
@@ -55,7 +57,10 @@ internal class FormerFilesOffer(private val core: StoreCore) {
         }
         core.refreshShelf()
         refresh()
+        if (core.current.former.count == 0) dismissNotice()
     }
+
+    private fun isNew(files: List<FormerFile>) = core.settings.tellsOfFormerFiles && files.isNotEmpty()
 
     private suspend fun offered(): List<FormerFile> {
         val account = core.current.account as? AccountState.SignedIn ?: return emptyList()

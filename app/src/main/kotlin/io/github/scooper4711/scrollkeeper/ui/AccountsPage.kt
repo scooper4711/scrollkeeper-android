@@ -16,9 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.scooper4711.scrollkeeper.R
+import io.github.scooper4711.scrollkeeper.screens.AccountActions
 import io.github.scooper4711.scrollkeeper.screens.AccountsState
 import io.github.scooper4711.scrollkeeper.screens.LibraryBrowser
 import io.github.scooper4711.scrollkeeper.screens.Page
@@ -60,7 +61,7 @@ private fun PaizoAccount(account: AccountsState, browser: LibraryBrowser) {
             Button(onClick = signIn) { Text(stringResource(R.string.sign_in_item)) }
         }
         Note(stringResource(R.string.account_footnote))
-        if (account.formerFiles.isNotEmpty()) FormerFilesOffer(account.formerFiles, browser.actions::removeFormerFiles)
+        if (account.formerFiles.isNotEmpty()) FormerFilesOffer(account.formerFiles, browser.actions)
         RemoveLibrary(account, browser::removeLibrary)
     }
     if (asksSignOut) SignOutQuestion(onDismiss = { asksSignOut = false }, onSignOut = browser::signOut)
@@ -68,11 +69,16 @@ private fun PaizoAccount(account: AccountsState, browser: LibraryBrowser) {
 
 /** What the account before this one left on the device. It goes only when the user says so, twice. */
 @Composable
-private fun FormerFilesOffer(files: String, onRemove: () -> Unit) {
+private fun FormerFilesOffer(files: String, actions: AccountActions) {
     var asks by rememberSaveable { mutableStateOf(false) }
     Heading(stringResource(R.string.former_heading))
     Text(stringResource(R.string.former_text, files))
-    OutlinedButton(onClick = { asks = true }) {
+    OutlinedButton(
+        onClick = {
+            asks = true
+            actions.recountFormerFiles()
+        },
+    ) {
         Text(stringResource(R.string.former_remove_item), color = MaterialTheme.colorScheme.error)
     }
     if (!asks) return
@@ -84,7 +90,7 @@ private fun FormerFilesOffer(files: String, onRemove: () -> Unit) {
             TextButton(
                 onClick = {
                     asks = false
-                    onRemove()
+                    actions.removeFormerFiles()
                 },
             ) { Text(stringResource(R.string.former_remove), color = MaterialTheme.colorScheme.error) }
         },

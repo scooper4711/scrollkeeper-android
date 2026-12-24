@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.io.TempDir
@@ -43,6 +44,8 @@ class FormerFilesTest {
     private fun StoreHarness.files(): List<String> =
         books.walkTopDown().filter { it.isFile }.map { it.relativeTo(books).path }.sorted().toList()
 
+    private fun StoreHarness.tells() = stored().loadSettings().tellsOfFormerFiles
+
     private suspend fun LibraryStore.signIn(account: Credentials) {
         assertEquals(AccountOutcome.Done, signIn(account.email, account.password))
         awaitIdle()
@@ -60,14 +63,80 @@ class FormerFilesTest {
             assertEquals(FormerFiles(2, 12, isNew = true), store.state.value.former)
             assertEquals(DownloadTotal(2, 12), store.state.value.downloaded, "an unpacked archive is one")
             assertEquals(listOf("First/Book.pdf", "First/Set/One.pdf"), harness.files())
-            store.dismissFormerNotice()
-            store.loadLibrary()
-            store.awaitIdle()
+            store.close()
+            val again = harness.makeSyncedStore()
+            assertEquals(FormerFiles(2, 12, isNew = true), again.state.value.former, "said until it is read")
+            again.dismissFormerNotice()
+            again.loadLibrary()
+            again.awaitIdle()
             testScheduler.advanceUntilIdle()
-            assertEquals(FormerFiles(2, 12, isNew = false), store.state.value.former, "read once, and still offered")
+            assertEquals(FormerFiles(2, 12, isNew = false), again.state.value.former, "read once, and still offered")
+            again.close()
             val reopened = harness.makeSyncedStore()
             assertEquals(FormerFiles(2, 12, isNew = false), reopened.state.value.former, "said once, offered always")
         }
+
+    @Test
+    fun `there is nothing to tell once the files are removed, or their account is back`() = runTest {
+        val harness = harness()
+        val store = harness.makeSyncedStore()
+        assertFalse(harness.tells())
+        store.signIn(TwoCustomers.second)
+        assertTrue(harness.tells())
+        store.signIn(TwoCustomers.first)
+        assertFalse(harness.tells(), "the second one left nothing")
+
+        store.signIn(TwoCustomers.second)
+        assertTrue(harness.tells())
+        store.removeFormerFiles()
+        testScheduler.advanceUntilIdle()
+        store.awaitIdle()
+        assertFalse(harness.tells())
+    }
+
+    @Test
+    fun `removing the library ends it, and the next account is told of the books that were kept`() = runTest {
+        val harness = harness()
+        val store = harness.makeSyncedStore()
+        store.signIn(TwoCustomers.second)
+
+        assertEquals(AccountOutcome.Done, store.removeLibrary(AlsoRemoved()))
+        store.awaitIdle()
+        assertFalse(harness.tells())
+        assertEquals(2, harness.files().size)
+
+        store.signIn(TwoCustomers.second)
+        assertEquals(FormerFiles(2, 12, isNew = true), store.state.value.former)
+    }
+
+    @Test
+    fun `the files are counted again when asked, and not while the library is being listed`() = runTest {
+        val harness = harness()
+        val store = harness.makeSyncedStore()
+        store.signIn(TwoCustomers.second)
+        File(harness.books, "First/Book.pdf").delete()
+
+        store.recountFormerFiles()
+        testScheduler.advanceUntilIdle()
+        assertEquals(FormerFiles(1, 7, isNew = true), store.state.value.former)
+
+        File(harness.books, "First/Set").deleteRecursively()
+        val gate = CompletableDeferred<Unit>()
+        val secondPage = PaizoPages.libraryPageHTML(listOf(PaizoPages.record("second-1", "A Map", "PZO2E")), 1)
+        harness.paizo.on("https://app.paizo.com/customer-library") {
+            gate.await()
+            FakePaizo.answer(it, secondPage)
+        }
+        store.loadLibrary()
+        store.recountFormerFiles()
+        testScheduler.runCurrent()
+        assertTrue(store.state.value.sync.isRunning)
+        assertEquals(FormerFiles(1, 7, isNew = true), store.state.value.former)
+        gate.complete(Unit)
+        store.awaitIdle()
+        testScheduler.advanceUntilIdle()
+        assertEquals(nothing, store.state.value.former)
+    }
 
     @Test
     fun `removing deletes what is offered and nothing else`() = runTest {

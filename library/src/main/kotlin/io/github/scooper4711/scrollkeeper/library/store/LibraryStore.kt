@@ -116,6 +116,9 @@ class LibraryStore(environment: LibraryEnvironment) {
     /** The user has been where the earlier account's files can be removed: they aren't mentioned elsewhere any more. */
     fun dismissFormerNotice() = act { parts.former.dismissNotice() }
 
+    /** Counts the earlier account's files again, as the user is asked whether to delete them. */
+    fun recountFormerFiles() = act { parts.former.recount() }
+
     /** Deletes the books of `LibraryState.former`, and no others. */
     fun removeFormerFiles() = act { parts.former.remove() }
 

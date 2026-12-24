@@ -36,6 +36,7 @@ internal class SessionActions(private val session: LibrarySession) : LibraryActi
     override suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome = store.removeLibrary(also)
 
     override fun dismissFormerNotice() = store.dismissFormerNotice()
+    override fun recountFormerFiles() = store.recountFormerFiles()
 
     override fun removeFormerFiles() = store.removeFormerFiles()
 

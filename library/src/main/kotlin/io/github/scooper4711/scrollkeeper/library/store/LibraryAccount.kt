@@ -113,6 +113,7 @@ internal class LibraryAccount(
         return try {
             onDisk { PartialSweep(environment, environment.devices.fetcher).sweepAll() }
             if (also.books) onDisk { environment.shelf.deleteAll() }
+            core.settings = core.settings.copy(tellsOfFormerFiles = false)
             forgetList()
             if (also.userData) core.removeUserData()
             onDisk { core.accounts.removeAll() }
@@ -200,6 +201,8 @@ internal class LibraryAccount(
     private suspend fun replaceLibrary(owner: String) {
         val isNobodys = noteOwner(LibraryOwner.NOBODY)
         core.isListAnothers = !isNobodys
+        // Stored by forgetList, with the rest that changes hands.
+        core.settings = core.settings.copy(tellsOfFormerFiles = onDisk { hasFilesOfOthers(owner) })
         try {
             forgetList()
         } catch (_: IOException) {
@@ -207,6 +210,9 @@ internal class LibraryAccount(
         }
         if (noteOwner(owner)) core.isListAnothers = false
     }
+
+    private fun hasFilesOfOthers(owner: String) =
+        core.accounts.formerDownloads().any { it.source == core.source.key && it.owner != owner }
 
     /** Throws when the list can't be removed from the disk; it is forgotten all the same. */
     private suspend fun forgetList() {
