@@ -243,6 +243,32 @@ class AccountReplacementTest {
     }
 
     @Test
+    fun `nothing is listed under the first one's mark while it can't be changed`() = runTest {
+        val harness = harness()
+        harness.closeFirstLibrary()
+        val mark = File(harness.data, "libraryOwners.json")
+        val account = WatchedAccount(TwoCustomers.first)
+        harness.credentials = account
+        val store = harness.makeSyncedStore()
+        val pages = harness.paizo.count("customer-library")
+        account.beforeChange = { mark.block() }
+
+        assertEquals(AccountOutcome.Done, store.signIn(TwoCustomers.second))
+        store.checkForNewTitles()
+        store.loadLibrary()
+        store.awaitIdle()
+
+        assertEquals(emptyList(), store.state.value.titles)
+        assertEquals(StoreWords.NOT_REPLACED, store.state.value.sync.failure)
+        assertEquals(pages, harness.paizo.count("customer-library"))
+        store.close()
+
+        mark.deleteRecursively()
+        AccountRecords(harness.data).setOwner(LibrarySource.Paizo, first)
+        assertEquals(listOf("PZO2E"), harness.makeSyncedStore().state.value.titles.map { it.id })
+    }
+
+    @Test
     fun `another account's sign-in while the first one signs out waits for it`() = runTest {
         val harness = harness()
         val store = harness.makeSyncedStore()

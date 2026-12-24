@@ -9,6 +9,8 @@ import io.github.scooper4711.tabletopkit.http.HttpStatusError
 /** What the store tells the user when something fails. Its words are shown, and a download's are stored too. */
 internal object StoreWords {
     const val SYNC = "Loading your library failed."
+    const val NOT_REPLACED = "Loading your library failed: the list of the account before can't be replaced on this " +
+        "device. Check that there is free space, then close Scrollkeeper and open it again."
     const val SIGN_IN = "Signing in failed."
     const val SIGN_OUT = "Signing out failed."
 

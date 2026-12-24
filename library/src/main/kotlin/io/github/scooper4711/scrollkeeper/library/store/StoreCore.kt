@@ -39,6 +39,9 @@ internal class StoreCore(val environment: LibraryEnvironment) {
     @Volatile
     var isLibraryUnknown = false
 
+    /** True while the stored list is marked as another account's than the one signed in, and that can't be changed. */
+    var isListAnothers = false
+
     private val saves = SaveQueue(scope, environment.dispatcher)
 
     val current: LibraryState

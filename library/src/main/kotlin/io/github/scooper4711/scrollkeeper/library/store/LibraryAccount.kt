@@ -165,10 +165,12 @@ internal class LibraryAccount(
     /**
      * Forgets what the old account listed, and what Paizo's session keeps of it. The list is nobody's until nothing
      * of it is on the disk, and then the new `owner`'s. When something can't be removed, the next start tries again,
-     * and meanwhile no account can take the list for its own.
+     * and meanwhile no account can take the list for its own. While the old mark can't be changed, nothing is listed:
+     * the new account's titles would be stored under the old one's name.
      */
     private suspend fun replaceLibrary(owner: String) {
-        noteOwner(LibraryOwner.NOBODY)
+        val isNobodys = noteOwner(LibraryOwner.NOBODY)
+        core.isListAnothers = !isNobodys
         environment.provider.forgetLibrary()
         core.snapshot = CatalogSnapshot(tags = core.snapshot.tags, choices = core.snapshot.choices)
         core.checkLog = UpdateCheckLog()
@@ -185,14 +187,15 @@ internal class LibraryAccount(
         } catch (_: IOException) {
             return
         }
-        noteOwner(owner)
+        if (noteOwner(owner)) core.isListAnothers = false
     }
 
-    /** When it can't be written, the mark that is there stays, and the next start sees to it. */
-    private suspend fun noteOwner(owner: String) = try {
+    /** False when it can't be written: the mark that is there stays, and the next start sees to it. */
+    private suspend fun noteOwner(owner: String): Boolean = try {
         onDisk { core.accounts.setOwner(core.source, owner) }
+        true
     } catch (_: IOException) {
-        // As above.
+        false
     }
 
     private suspend fun <Result> onDisk(work: () -> Result): Result = withContext(environment.dispatcher) { work() }
