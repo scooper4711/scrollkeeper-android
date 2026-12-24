@@ -74,7 +74,7 @@ internal class LibraryAccount(
     suspend fun signIn(account: Credentials): AccountOutcome {
         if (!account.isComplete) return AccountOutcome.Refused(INCOMPLETE)
         try {
-            environment.provider.checkSignIn(account)
+            core.provider.checkSignIn(account)
         } catch (error: Exception) {
             currentCoroutineContext().ensureActive()
             return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_IN))
@@ -124,7 +124,7 @@ internal class LibraryAccount(
         core.show { it.copy(account = AccountState.SignedOut) }
         core.provider.clearRefusal()
         work.stop()
-        environment.provider.forgetLibrary()
+        core.provider.forgetLibrary()
         core.show { it.copy(sync = SyncProgress()) }
         return AccountOutcome.Done
     }
@@ -188,7 +188,7 @@ internal class LibraryAccount(
      */
     private suspend fun signWorkingSessionIn(account: Credentials) {
         try {
-            environment.provider.signIn(account)
+            core.provider.signIn(account)
         } catch (_: Exception) {
             // The sync says what is wrong, if it still is.
         }
@@ -213,7 +213,7 @@ internal class LibraryAccount(
 
     /** Throws when the list can't be removed from the disk; it is forgotten all the same. */
     private suspend fun forgetList() {
-        environment.provider.forgetLibrary()
+        core.provider.forgetLibrary()
         core.snapshot = CatalogSnapshot(tags = core.snapshot.tags, choices = core.snapshot.choices)
         core.checkLog = UpdateCheckLog()
         core.isLibraryUnknown = false
