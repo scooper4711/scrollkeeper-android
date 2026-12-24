@@ -119,6 +119,14 @@ class ArchiveExtractorTest {
         }
     }
 
+    /** An archive that says its names are UTF-8 is believed, whatever character set it is opened with. */
+    @Test
+    fun `a replacement character that is part of the name stays`() {
+        zip("a\uFFFD\u00E9.pdf" to "a")
+        ArchiveExtractor.extract(archive, folder)
+        assertEquals(setOf("a\uFFFD\u00E9.pdf"), unpacked().keys)
+    }
+
     /** As the Mac's own archives are: UTF-8 without saying so, in bit 11 of an entry's flags. */
     @Test
     fun `accented names are read as UTF-8 when the archive doesn't say what they are`() {
