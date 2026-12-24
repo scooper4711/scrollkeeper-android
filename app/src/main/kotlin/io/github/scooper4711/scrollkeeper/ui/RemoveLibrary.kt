@@ -26,16 +26,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.scrollkeeper.R
 import io.github.scooper4711.scrollkeeper.library.store.AlsoRemoved
+import io.github.scooper4711.scrollkeeper.screens.AccountsState
 
 /** For giving the device away: the library goes, and the tags and the files when each is chosen. */
 @Composable
-internal fun RemoveLibrary(onRemove: (AlsoRemoved) -> Unit) {
+internal fun RemoveLibrary(account: AccountsState, onRemove: (AlsoRemoved) -> Unit) {
     var asks by rememberSaveable { mutableStateOf(false) }
     OutlinedButton(onClick = { asks = true }) {
         Text(stringResource(R.string.remove_library_item), color = MaterialTheme.colorScheme.error)
     }
     if (asks) {
-        RemoveLibraryQuestion(onDismiss = { asks = false }) { also ->
+        RemoveLibraryQuestion(account, onDismiss = { asks = false }) { also ->
             asks = false
             onRemove(also)
         }
@@ -44,7 +45,7 @@ internal fun RemoveLibrary(onRemove: (AlsoRemoved) -> Unit) {
 
 /** Neither box is ticked to begin with: what isn't chosen stays. */
 @Composable
-private fun RemoveLibraryQuestion(onDismiss: () -> Unit, onRemove: (AlsoRemoved) -> Unit) {
+private fun RemoveLibraryQuestion(account: AccountsState, onDismiss: () -> Unit, onRemove: (AlsoRemoved) -> Unit) {
     var userData by rememberSaveable { mutableStateOf(false) }
     var books by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
@@ -54,12 +55,16 @@ private fun RemoveLibraryQuestion(onDismiss: () -> Unit, onRemove: (AlsoRemoved)
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.remove_library_message))
                 Choice(stringResource(R.string.remove_library_tags), userData) { userData = it }
-                Choice(stringResource(R.string.remove_library_books), books) { books = it }
+                if (account.downloads.isNotEmpty()) {
+                    Choice(stringResource(R.string.remove_library_books, account.downloads), books) { books = it }
+                    Note(stringResource(R.string.remove_library_warning))
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = { onRemove(AlsoRemoved(userData, books)) }) {
-                Text(stringResource(R.string.remove_library), color = MaterialTheme.colorScheme.error)
+                val words = if (books) account.removesDownloads else stringResource(R.string.remove_library)
+                Text(words, color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },

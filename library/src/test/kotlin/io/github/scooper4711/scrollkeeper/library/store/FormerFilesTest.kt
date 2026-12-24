@@ -58,6 +58,7 @@ class FormerFilesTest {
             store.signIn(TwoCustomers.second)
 
             assertEquals(FormerFiles(2, 12, isNew = true), store.state.value.former)
+            assertEquals(DownloadTotal(2, 12), store.state.value.downloaded, "an unpacked archive is one")
             assertEquals(listOf("First/Book.pdf", "First/Set/One.pdf"), harness.files())
             store.dismissFormerNotice()
             store.loadLibrary()
@@ -81,6 +82,7 @@ class FormerFilesTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(nothing, store.state.value.former)
+        assertEquals(DownloadTotal(1, 3), store.state.value.downloaded)
         assertEquals(listOf("Mine.pdf", "Second/Map.pdf"), harness.files())
         assertEquals(setOf("second-1"), harness.stored().loadDownloads().downloads.keys)
         assertEquals(emptyList(), AccountRecords(harness.data).formerDownloads())

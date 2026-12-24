@@ -53,6 +53,7 @@ internal class FormerFilesOffer(private val core: StoreCore) {
                 // Shown again below, with what is left.
             }
         }
+        core.refreshShelf()
         refresh()
     }
 

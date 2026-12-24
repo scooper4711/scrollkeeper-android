@@ -1,7 +1,6 @@
 package io.github.scooper4711.scrollkeeper
 
 import android.view.KeyEvent
-import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -47,19 +46,19 @@ class RemoveLibraryTest {
     @Test
     fun cancelingRemovesNothingAndForgetsTheChoice() {
         ask()
-        tap(R.string.remove_library_books)
-        choice(R.string.remove_library_books).assertIsOn()
-        tap(R.string.cancel)
+        tap(books)
+        choice(books).assertIsOn()
+        tap(AppLaunch.text(R.string.cancel))
         assertNothingIsRemoved()
 
         ask()
-        choice(R.string.remove_library_books).assertIsOff()
+        choice(books).assertIsOff()
     }
 
     @Test
     fun goingBackRemovesNothing() {
         ask()
-        tap(R.string.remove_library_books)
+        tap(books)
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         assertNothingIsRemoved()
     }
@@ -67,17 +66,17 @@ class RemoveLibraryTest {
     @Test
     fun withoutAChoiceTheDownloadsStay() {
         ask()
-        choice(R.string.remove_library_tags).assertIsOff()
-        choice(R.string.remove_library_books).assertIsOff()
-        remove()
+        choice(AppLaunch.text(R.string.remove_library_tags)).assertIsOff()
+        choice(books).assertIsOff()
+        remove(AppLaunch.text(R.string.remove_library))
         assertEquals(own + downloads, library.files())
     }
 
     @Test
     fun withTheChoiceOnlyTheDownloadsGo() {
         ask()
-        tap(R.string.remove_library_books)
-        remove()
+        tap(books)
+        remove("Remove Library and 2 Downloads")
         assertEquals(own, library.files())
     }
 
@@ -87,8 +86,8 @@ class RemoveLibraryTest {
     }
 
     /** The page offers to sign in once the account is gone; the files go after that. */
-    private fun remove() {
-        tap(R.string.remove_library)
+    private fun remove(button: String) {
+        tap(button)
         compose.waitForText(AppLaunch.text(R.string.sign_in_item))
         Thread.sleep(SETTLING_MILLIS)
     }
@@ -100,15 +99,16 @@ class RemoveLibraryTest {
         assertEquals(own + downloads + PARTIAL, library.files())
     }
 
-    private fun choice(@StringRes id: Int) = compose.onNodeWithText(AppLaunch.text(id))
+    private fun choice(text: String) = compose.onNodeWithText(text)
 
-    private fun tap(@StringRes id: Int) {
-        choice(id).performClick()
+    private fun tap(text: String) {
+        choice(text).performClick()
     }
 
     private companion object {
         const val SETTLING_MILLIS = 1_000L
         const val PARTIAL = "Title/Three.pdf.download"
+        val books: String get() = AppLaunch.text(R.string.remove_library_books).format("2 downloads (1 KB)")
         val question: String get() = AppLaunch.text(R.string.remove_library_question)
     }
 }

@@ -101,6 +101,7 @@ class RemoveLibraryTest {
 
         val left = harness.books.walkTopDown().filter { it.isFile }.map { it.relativeTo(harness.books).path }.toSet()
         assertEquals(setOf("Carnival/Notes.txt", "Mine.pdf"), left)
+        assertEquals(DownloadTotal(), store.state.value.downloaded)
         assertTrue(harness.stored().loadDownloads().downloads.isEmpty())
         assertEquals(emptySet(), harness.dataFiles() - setOf("downloads.json", "queue.json"))
     }
