@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The library: LibraryWindow, SidebarView, FilterPanel, DownloadsButton and LibraryPlaceholders. -->
+<resources>
+    <string name="search_prompt_short">Search titles</string>
+    <string name="search_prompt">Title, author, SKU, series or tag</string>
+    <string name="clear_search">Clear the search</string>
+    <string name="choose_scope">Choose what the library shows</string>
+    <string name="more">More</string>
+    <string name="covers">Covers</string>
+    <string name="list">List</string>
+    <string name="sort_by">Sort By</string>
+    <string name="sort_by_item">Sort By&#8230;</string>
+    <string name="ascending">Ascending</string>
+    <string name="descending">Descending</string>
+    <string name="check_for_new_titles">Check for New Titles</string>
+    <string name="accounts_item">Accounts&#8230;</string>
+    <string name="settings_item">Settings&#8230;</string>
+
+    <string name="filters">Filters</string>
+    <string name="any">Any</string>
+    <string name="shows_choices">Shows the choices</string>
+    <string name="hides_choices">Hides the choices</string>
+    <string name="clear_filters">Clear Filters</string>
+
+    <string name="demo_banner">Demo library: sample titles with placeholder files.</string>
+    <string name="leave_demo">Leave Demo</string>
+    <string name="stop">Stop</string>
+    <string name="loading">Loading</string>
+
+    <string name="downloads">Downloads</string>
+    <string name="cancel_all">Cancel All</string>
+    <string name="nothing_downloading">Nothing is downloading.</string>
+
+    <!-- Said once, before the first download. Not in the Apple apps, where the books are outside the app. -->
+    <string name="books_notice_title">Books Stay in This App</string>
+    <string name="books_notice_text">Scrollkeeper keeps the books you download inside the app. If you remove the app, they are removed too. You can download them again from Paizo.</string>
+
+    <string name="unreadable_title">Scrollkeeper Can\'t Read Part of Your Library</string>
+    <string name="ok">OK</string>
+    <string name="start_over">Start Over</string>
+</resources>

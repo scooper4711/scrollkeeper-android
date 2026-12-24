@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the user's tags and the types and games they chose leave the device, in a backup or for a new device. What
+     isn't included is left out: the account, the catalog, the settings, the covers and the books. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="Library/userdata.json" />
+        <include domain="file" path="Library/choices.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="Library/userdata.json" />
+        <include domain="file" path="Library/choices.json" />
+    </device-transfer>
+</data-extraction-rules>

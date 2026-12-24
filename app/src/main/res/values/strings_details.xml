@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A title\'s details: TitleDetailView, EditionRow, OpenControls and TagEditor. -->
+<resources>
+    <string name="no_title_selected">No Title Selected</string>
+    <string name="close_details">Close the details</string>
+    <string name="view_on_paizo">View on paizo.com</string>
+    <string name="type">Type</string>
+    <string name="game">Game</string>
+    <string name="type_a_game">Type a Game</string>
+    <string name="name_of_the_game">Name of the game</string>
+    <string name="game_name_note">A game already in your library is matched whatever its capitals.</string>
+    <string name="set">Set</string>
+
+    <string name="not_available">Not available from Paizo</string>
+    <string name="waiting">Waiting</string>
+    <string name="downloading">Downloading</string>
+    <string name="update">Update</string>
+    <string name="open">Open</string>
+    <string name="share">Share</string>
+    <string name="more_for_download">More actions for this download</string>
+    <string name="download_again">Download Again</string>
+    <string name="delete_download">Delete Download</string>
+    <string name="no_application">No application can open this file</string>
+
+    <string name="shows_files">Shows the files</string>
+    <string name="hides_files">Hides the files</string>
+
+    <string name="tags">Tags</string>
+    <string name="add_a_tag">Add a tag</string>
+    <string name="add_tag_button">Add this tag</string>
+    <string name="add_used_tag">Add a tag you have used before</string>
+    <string name="remove_tag">Remove the tag %1$s</string>
+    <string name="tags_note">Tags are kept in this app.</string>
+
+    <string name="summary">Summary</string>
+    <string name="content_credit">Cover image and description \u00A9 Paizo Inc., as published on store.paizo.com.</string>
+</resources>
