@@ -17,4 +17,5 @@ dependencies {
     api(project(":kit-accounts"))
     implementation(project(":kit-files"))
     testImplementation(libs.coroutines.test)
+    testImplementation(testFixtures(project(":kit-accounts")))
 }

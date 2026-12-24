@@ -48,10 +48,16 @@ class LibraryStore(environment: LibraryEnvironment) {
     }
 
     /** Asks Paizo for titles added since the last sync. */
-    fun checkForNewTitles() = act { parts.sync.startRefresh() }
+    fun checkForNewTitles() = act {
+        core.environment.password.userAsked()
+        parts.sync.startRefresh()
+    }
 
     /** Lists the whole library. */
-    fun loadLibrary() = act { parts.sync.startFullSync() }
+    fun loadLibrary() = act {
+        core.environment.password.userAsked()
+        parts.sync.startFullSync()
+    }
 
     /** Stops the sync that runs. What it fetched so far is kept. */
     fun stopLoading() = act { parts.sync.cancel() }

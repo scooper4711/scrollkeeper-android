@@ -27,8 +27,7 @@ internal class StoreCore(val environment: LibraryEnvironment) {
     val state = MutableStateFlow(LibraryState(isDemo = environment.isDemo))
     val accounts = AccountRecords(environment.dataDirectory)
 
-    /** The only way to Paizo's library: it doesn't send a refused password again. */
-    val provider = GuardedProvider(this)
+    val provider = environment.provider
 
     val covers = FileCoverStore(environment.coversDirectory)
 

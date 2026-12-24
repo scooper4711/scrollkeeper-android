@@ -8,6 +8,8 @@ import io.github.scooper4711.scrollkeeper.library.downloads.RunStarter
 import io.github.scooper4711.scrollkeeper.library.paizo.PaizoProvider
 import io.github.scooper4711.scrollkeeper.library.paizo.SessionTiming
 import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
+import io.github.scooper4711.tabletopkit.accounts.RefusalMark
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration
@@ -104,15 +106,15 @@ class LibrarySession(private val environment: LibraryEnvironment, private val de
     /** A made-up library answered inside the app, already signed in with the demo's account, in the demo's folder. */
     private fun demoEnvironment(runs: Job): LibraryEnvironment {
         val http = DemoHttpClient(environment.now)
-        val credentials = InMemoryCredentialStore(DemoLibrary.account)
+        val password = KeptPassword(InMemoryCredentialStore(DemoLibrary.account), DemoRefusalMark())
         val timing = SessionTiming(environment.now, environment.dispatcher)
         val downloads = CoroutineScope(runs + environment.dispatcher)
         // The demo's downloads need no job of Android's: they end with the demo.
         val starter = RunStarter { downloads.launch { runDemoDownloads() } }
         return LibraryEnvironment(
             http = http,
-            provider = PaizoProvider(http, credentials, timing),
-            credentials = credentials,
+            provider = PaizoProvider(http, password, timing),
+            password = password,
             devices = DownloadDevices(DemoFileFetcher(demo.downloadTime), AlwaysConnected, starter),
             dataDirectory = File(demo.directory, "Library"),
             booksDirectory = File(demo.directory, "Books"),
@@ -127,6 +129,17 @@ class LibrarySession(private val environment: LibraryEnvironment, private val de
             shown.value.takeIf { it.isDemo }?.downloads?.run()
         } catch (_: IOException) {
             // The demo's folder is going away under it.
+        }
+    }
+
+    /** Ends with the demo, as its account does. */
+    private class DemoRefusalMark(override var isSet: Boolean = false) : RefusalMark {
+        override fun set() {
+            isSet = true
+        }
+
+        override fun clear() {
+            isSet = false
         }
     }
 

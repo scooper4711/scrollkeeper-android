@@ -4,7 +4,11 @@ import io.github.scooper4711.scrollkeeper.library.paizo.FakePaizo.Companion.ACCO
 import io.github.scooper4711.scrollkeeper.library.paizo.FakePaizo.Companion.answer
 import io.github.scooper4711.tabletopkit.accounts.Credentials
 import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
+import io.github.scooper4711.tabletopkit.accounts.InMemoryRefusalMark
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
 import io.github.scooper4711.tabletopkit.http.ConnectionError
+import io.github.scooper4711.tabletopkit.http.HttpRequest
+import io.github.scooper4711.tabletopkit.http.HttpResponse
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toKotlinDuration
@@ -28,9 +32,11 @@ import org.junit.jupiter.api.assertThrows
 class PaizoSessionTest {
     private val paizo = FakePaizo()
     private val credentials = InMemoryCredentialStore(ACCOUNT)
+    private val refusal = InMemoryRefusalMark()
     private val lifetime = Duration.ofMinutes(15)
 
-    private fun TestScope.makeSession() = PaizoSession(paizo, credentials, timing = virtualTiming())
+    private fun TestScope.makeSession() =
+        PaizoSession(paizo, KeptPassword(credentials, refusal), timing = virtualTiming())
 
     /** A store that, like Paizo's, hands out one token until it has expired and then the next. */
     private fun TestScope.installCachingStore() {
@@ -49,50 +55,86 @@ class PaizoSessionTest {
     private val signIns: Int
         get() = paizo.count("action=check_login")
 
-    @Test
-    fun `sign-in opens the form, then posts the account as form fields`() = runTest {
+    /** A store whose session is signed in only once the account has been sent. */
+    private fun installSignedOutStore() {
         paizo.installSignIn()
-        makeSession().signIn(ACCOUNT)
-        assertEquals(
-            listOf(
-                "GET https://store.paizo.com/login.php", FakePaizo.CHECK_LOGIN, "GET https://store.paizo.com/library/"
-            ),
-            paizo.requestLines
-        )
-        assertEquals("application/x-www-form-urlencoded", paizo.requests[1].header("Content-Type"))
-        assertEquals(
-            mapOf("login_email" to FakePaizo.EMAIL, "login_pass" to FakePaizo.PASSWORD),
-            FakePaizo.formFields(paizo.requests[1])
-        )
+        paizo.on("/customer/current.jwt") { answer(it, if (signIns > 0) FakePaizo.TOKEN else "<html></html>") }
     }
 
     @Test
-    fun `a wrong password is rejected, whatever else the address Paizo leads to says`() = runTest {
-        paizo.installSignIn()
-        assertThrows<PaizoError.SignInRejected> { makeSession().signIn(Credentials(FakePaizo.EMAIL, "wrong")) }
+    fun `sign-in opens the form, posts the kept account as form fields, then reads the library page`() = runTest {
+        installSignedOutStore()
+        makeSession().customerToken()
+        val token = paizo.requestLines.first()
+        assertEquals(
+            listOf(
+                token, "GET https://store.paizo.com/login.php", FakePaizo.CHECK_LOGIN,
+                "GET https://store.paizo.com/library/", token
+            ),
+            paizo.requestLines
+        )
+        assertEquals("application/x-www-form-urlencoded", paizo.requests[2].header("Content-Type"))
+        assertEquals(
+            mapOf("login_email" to FakePaizo.EMAIL, "login_pass" to FakePaizo.PASSWORD),
+            FakePaizo.formFields(paizo.requests[2])
+        )
     }
 
     @Test
     fun `sign-in adopts the endpoints published by the library page`() = runTest {
-        paizo.installSignIn()
+        installSignedOutStore()
         paizo.on(
             "https://store.paizo.com/library/", """const appUrl = "https://new.paizo.com"; const appId = "abc123";"""
         )
         val session = makeSession()
-        session.signIn(ACCOUNT)
+        session.customerToken()
         assertEquals(PaizoEndpoints("https://store.paizo.com", "https://new.paizo.com", "abc123"),
             session.currentEndpoints())
     }
 
     @Test
     fun `the known endpoints stay when the library page cannot be loaded`() = runTest {
-        val session = makeSession()
+        val failures = listOf<(HttpRequest) -> HttpResponse>(
+            { answer(it, "const appId = \"wrong\";", 503) },
+            { throw ConnectionError(ConnectionError.Code.TimedOut) }
+        )
+        for (failure in failures) {
+            installSignedOutStore()
+            paizo.on("https://store.paizo.com/library/") { failure(it) }
+            val session = makeSession()
+            session.renewedCustomerToken(replacing = "")
+            assertEquals(PaizoEndpoints.standard, session.currentEndpoints())
+        }
+    }
+
+    @Test
+    fun `a refused account is asked nothing with until the user signs in`() = runTest {
         paizo.installSignIn()
-        paizo.on("https://store.paizo.com/library/", "const appId = \"wrong\";", status = 503)
-        session.signIn(ACCOUNT)
-        paizo.on("https://store.paizo.com/library/") { throw ConnectionError(ConnectionError.Code.TimedOut) }
-        session.signIn(ACCOUNT)
-        assertEquals(PaizoEndpoints.standard, session.currentEndpoints())
+        paizo.on("/customer/current.jwt", "", status = 404)
+        credentials.save(Credentials(FakePaizo.EMAIL, "old password"))
+        val password = KeptPassword(credentials, refusal)
+        val session = PaizoSession(paizo, password, timing = virtualTiming())
+
+        repeat(3) { assertThrows<PaizoError.KeptPasswordRefused> { session.customerToken() } }
+        assertEquals(1, signIns)
+        assertEquals(1, tokenRequests)
+
+        password.keep(ACCOUNT)
+        assertThrows<PaizoError.UnexpectedResponse> { session.customerToken() }
+        assertEquals(2, signIns)
+    }
+
+    @Test
+    fun `a sign-in page that doesn't open isn't a password sent without an answer`() = runTest {
+        paizo.installSignIn()
+        paizo.on("/customer/current.jwt", "", status = 404)
+        paizo.on("GET https://store.paizo.com/login.php") { throw ConnectionError(ConnectionError.Code.TimedOut) }
+        val session = makeSession()
+
+        repeat(5) { assertThrows<ConnectionError> { session.customerToken() } }
+
+        assertEquals(0, signIns)
+        assertEquals(5, paizo.count("GET https://store.paizo.com/login.php"))
     }
 
     @Test
@@ -193,29 +235,13 @@ class PaizoSessionTest {
 
     @Test
     fun `a token needs a complete account`() = runTest {
+        paizo.installSignIn()
         paizo.on("/customer/current.jwt", "", status = 401)
         credentials.delete()
         assertThrows<PaizoError.CredentialsMissing> { makeSession().customerToken() }
         credentials.save(Credentials(FakePaizo.EMAIL, ""))
         assertThrows<PaizoError.CredentialsMissing> { makeSession().customerToken() }
         assertEquals(0, signIns)
-    }
-
-    @Test
-    fun `a refused account is never sent again until the user signs in`() = runTest {
-        paizo.installSignIn()
-        paizo.on("/customer/current.jwt", "", status = 404)
-        credentials.save(Credentials(FakePaizo.EMAIL, "old password"))
-        val session = makeSession()
-
-        repeat(3) { assertThrows<PaizoError.SignInRejected> { session.customerToken() } }
-        assertEquals(1, signIns)
-
-        // The user gives the new password, and the session signs in by itself again.
-        session.signIn(ACCOUNT)
-        credentials.save(ACCOUNT)
-        assertThrows<PaizoError.UnexpectedResponse> { session.customerToken() }
-        assertEquals(3, signIns)
     }
 
     @Test

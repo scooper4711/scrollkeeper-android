@@ -70,10 +70,10 @@ class CatalogSynchronizer(
         return client.fetchPage(number)
     }
 
-    /** An account Paizo refuses, or none at all, is no hiccup of the page: a refused password is never sent again. */
+    /** An account that Paizo refuses, or doesn't answer, or none at all, is no hiccup of the page. */
     private fun isFinal(failure: Exception): Boolean =
-        failure is CancellationException || failure is PaizoError.SignInRejected ||
-            failure is PaizoError.CredentialsMissing
+        failure is CancellationException || failure is PaizoError.KeptPasswordRefused ||
+            failure is PaizoError.SignInUnanswered || failure is PaizoError.CredentialsMissing
 
     companion object {
         /** Paizo renders a page in about fifteen seconds however many are requested at once. */

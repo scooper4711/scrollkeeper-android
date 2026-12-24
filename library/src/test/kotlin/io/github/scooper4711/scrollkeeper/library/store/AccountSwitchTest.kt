@@ -72,6 +72,6 @@ class AccountSwitchTest {
         assertEquals(AccountState.SignedIn(sameAccount.email), store.state.value.account)
         assertNotNull(store.state.value.title("PZO1E"))
         assertEquals(pages, harness.paizo.count("customer-library"))
-        assertEquals(0, harness.paizo.forgotten)
+        assertEquals(2, harness.paizo.forgotten, "the session signs in with the new password when it next needs to")
     }
 }

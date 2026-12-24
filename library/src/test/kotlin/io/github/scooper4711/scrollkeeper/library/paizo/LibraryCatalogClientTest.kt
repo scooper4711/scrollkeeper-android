@@ -2,7 +2,6 @@ package io.github.scooper4711.scrollkeeper.library.paizo
 
 import io.github.scooper4711.scrollkeeper.library.Fixtures
 import io.github.scooper4711.scrollkeeper.library.paizo.FakePaizo.Companion.answer
-import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
 import io.github.scooper4711.tabletopkit.http.HttpStatusError
 import java.time.Instant
 import kotlinx.coroutines.awaitCancellation
@@ -22,7 +21,7 @@ class LibraryCatalogClientTest {
     private val book = RemoteFile(Fixtures.entitlement("Book"))
 
     private fun TestScope.makeClient() = LibraryCatalogClient(
-        paizo, PaizoSession(paizo, InMemoryCredentialStore(FakePaizo.ACCOUNT), timing = virtualTiming())
+        paizo, PaizoSession(paizo, keptPassword(), timing = virtualTiming())
     )
 
     private fun ticketRequest(): String = FakePaizo.bodyOf(paizo.requests.last { "POST" == it.method.text })

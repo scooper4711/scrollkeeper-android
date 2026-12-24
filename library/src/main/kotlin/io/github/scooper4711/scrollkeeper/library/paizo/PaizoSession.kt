@@ -1,8 +1,7 @@
 package io.github.scooper4711.scrollkeeper.library.paizo
 
-import io.github.scooper4711.tabletopkit.accounts.CredentialStore
-import io.github.scooper4711.tabletopkit.accounts.Credentials
-import io.github.scooper4711.tabletopkit.http.FormField
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
+import io.github.scooper4711.tabletopkit.accounts.KeptPasswordError
 import io.github.scooper4711.tabletopkit.http.HttpClient
 import io.github.scooper4711.tabletopkit.http.HttpRequest
 import java.time.Duration
@@ -11,7 +10,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
@@ -32,12 +30,13 @@ class SessionTiming(
  * customer, until it has expired. A token can therefore arrive with little time left, and signing in again does not
  * produce a newer one.
  *
- * Its state is read and written only on `confined`, which runs one thing at a time. A sign-in and a renewal run in
- * the session's own scope, so a caller that is canceled doesn't take them from the others who wait for them.
+ * Its state is read and written only on `confined`, which runs one thing at a time. A renewal runs in the session's own
+ * scope, so a caller that is canceled doesn't take it from the others who wait for it.
  */
 class PaizoSession(
     private val http: HttpClient,
-    private val credentials: CredentialStore,
+    /** The only way the kept password is sent; the same one for the whole app. */
+    private val password: KeptPassword,
     private var endpoints: PaizoEndpoints = PaizoEndpoints.standard,
     private val timing: SessionTiming = SessionTiming()
 ) {
@@ -47,29 +46,12 @@ class PaizoSession(
     private var tokenExpiry = Instant.EPOCH
     private var pendingRenewal: Deferred<String>? = null
 
-    /** Counts the sign-ins and forgets: a token asked for before one of them may be the old account's. */
+    /** Counts the forgets: a token asked for before one of them may be the old account's. */
     private var generation = 0
-
-    /** The last sign-in: while it is under way token requests wait for it, so that they ask as the new customer. */
-    private var lastSignIn: Job? = null
-
-    /** The account Paizo refused last. It is not sent again until the user signs in. */
-    private var refusedAccount: Credentials? = null
 
     suspend fun currentEndpoints(): PaizoEndpoints = withContext(confined) { endpoints }
 
-    /**
-     * Signs in with the given account, which may be another customer's than the last one. Throws
-     * `PaizoError.SignInRejected` when Paizo refuses it.
-     */
-    suspend fun signIn(account: Credentials) = withContext(confined) {
-        dropToken()
-        val attempt = scope.async { signInToStore(account) }
-        lastSignIn = attempt
-        attempt.await()
-    }
-
-    /** Drops the token and Paizo's cookies, which name the customer, as when the account is removed. */
+    /** Drops the token and Paizo's cookies, which name the customer: the account has changed or is gone. */
     suspend fun forget() = withContext(confined) {
         dropToken()
         http.forgetSession()
@@ -91,22 +73,14 @@ class PaizoSession(
     suspend fun renewedCustomerToken(replacing: String): String = withContext(confined) {
         var token: String? = null
         while (token == null) {
-            awaitSignIn()
             token = cachedToken.takeIf { it.isNotEmpty() && it != replacing } ?: awaitRenewal()
         }
         token
     }
 
-    /** A sign-in can start while an earlier one is waited for, so this looks again after each. */
-    private suspend fun awaitSignIn() {
-        while (lastSignIn?.isActive == true) {
-            lastSignIn?.join()
-        }
-    }
-
     /**
-     * The token of the renewal under way, or of a new one. Null when somebody signed in or the account was forgotten
-     * meanwhile: whatever the renewal brought, a token or an error, was the old account's, and the new one asks afresh.
+     * The token of the renewal under way, or of a new one. Null when the account was forgotten or replaced meanwhile:
+     * whatever the renewal brought, a token or an error, was the old account's, and the new one asks afresh.
      */
     private suspend fun awaitRenewal(): String? {
         val started = generation
@@ -161,12 +135,14 @@ class PaizoSession(
         return obtainToken()
     }
 
-    /** The store's current token, signing in first when the store session is not signed in. */
+    /**
+     * The store's current token, signing in first when the store session is not signed in. Once Paizo has refused the
+     * kept password, it asks for nothing until the user signs in again.
+     */
     private suspend fun obtainToken(): String {
+        if (password.isRefused) throw PaizoError.KeptPasswordRefused()
         requestToken()?.let { return it }
-        val account = credentials.load()?.takeIf { it.isComplete } ?: throw PaizoError.CredentialsMissing()
-        if (account == refusedAccount) throw PaizoError.SignInRejected()
-        signInToStore(account)
+        signInWithKeptPassword()
         return requestToken() ?: throw PaizoError.UnexpectedResponse("Requesting the customer token")
     }
 
@@ -177,18 +153,30 @@ class PaizoSession(
         return response.text.trim().takeIf { response.isSuccess && TokenClaims.isToken(it) }
     }
 
-    /** A refused sign-in is no HTTP error: Paizo leads back to its sign-in page instead of on to the account's. */
-    private suspend fun signInToStore(account: Credentials) {
-        http.send(HttpRequest(endpoints.storeURL("/login.php"))).validated("Opening Paizo's sign-in page")
-        val fields = listOf(FormField("login_email", account.email), FormField("login_pass", account.password))
-        val checkLogin = endpoints.storeURL("/login.php", "action" to "check_login")
-        val response = http.send(HttpRequest.postForm(checkLogin, fields)).validated("Signing in")
-        if ("account.php" !in response.finalURL.orEmpty().substringBefore('?').substringBefore('#')) {
-            refusedAccount = account
-            throw PaizoError.SignInRejected()
+    private suspend fun signInWithKeptPassword() {
+        while (!isSignedInWithKept()) {
+            // Superseded: whoever signed in or out since has another renewal, and these cookies aren't its own.
+            currentCoroutineContext().ensureActive()
+            // Paizo may have let the account before in.
+            http.forgetSession()
         }
-        refusedAccount = null
         loadEndpoints()
+    }
+
+    /** False when the user signed in or out meanwhile: then what is kept now decides. */
+    private suspend fun isSignedInWithKept(): Boolean {
+        if (password.email == null) throw PaizoError.CredentialsMissing()
+        val signIn = PaizoSignIn(http, endpoints)
+        // First, so that a failure to open it doesn't count as the password sent without an answer.
+        signIn.openPage()
+        return try {
+            password.signIn(signIn::send)
+            true
+        } catch (_: KeptPasswordError.AccountChanged) {
+            false
+        } catch (error: KeptPasswordError) {
+            throw PaizoError.of(error)
+        }
     }
 
     /** The known ones stay when the page can't be loaded. */

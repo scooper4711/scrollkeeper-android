@@ -2,9 +2,9 @@ package io.github.scooper4711.scrollkeeper.library.paizo
 
 import io.github.scooper4711.scrollkeeper.library.models.FileStatus
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
-import io.github.scooper4711.tabletopkit.accounts.CredentialStore
 import io.github.scooper4711.tabletopkit.accounts.Credentials
-import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
+import io.github.scooper4711.tabletopkit.accounts.SignInAnswer
 import io.github.scooper4711.tabletopkit.http.HttpClient
 
 /**
@@ -24,9 +24,6 @@ interface LibraryProvider : FileStatusLookup {
      */
     suspend fun checkSignIn(account: Credentials)
 
-    /** Signs the working session in with an account `checkSignIn` accepted and the app now keeps. */
-    suspend fun signIn(account: Credentials)
-
     /** Lists the whole library, asking for at most `pagesAtOnce` pages at a time where the source allows it. */
     suspend fun fetchAll(pagesAtOnce: Int, onPage: SyncPageHandler)
 
@@ -36,7 +33,10 @@ interface LibraryProvider : FileStatusLookup {
     /** An address the file can be downloaded from without further authentication: never to be logged or stored. */
     suspend fun downloadURL(file: RemoteFile): String
 
-    /** Deletes what the source keeps of the library beside the catalog, as when its account is removed. */
+    /**
+     * Forgets what the source keeps for the account: it has changed or is gone. The next request signs in with the
+     * account kept then.
+     */
     suspend fun forgetLibrary()
 }
 
@@ -48,10 +48,10 @@ data class SourceUnavailableError(val operation: String, val store: String) :
 class PaizoProvider(
     /** The provider's own: forgetting the account drops all its cookies. */
     private val http: HttpClient,
-    credentials: CredentialStore,
+    password: KeptPassword,
     private val timing: SessionTiming = SessionTiming()
 ) : LibraryProvider {
-    private val session = PaizoSession(http, credentials, timing = timing)
+    private val session = PaizoSession(http, password, timing = timing)
     private val catalog = LibraryCatalogClient(http, session)
 
     override val source = LibrarySource.Paizo
@@ -59,14 +59,14 @@ class PaizoProvider(
     override val maximumConcurrentDownloads = MAXIMUM_CONCURRENT_DOWNLOADS
 
     /**
-     * Signs in through a session of its own, with no cookies: Paizo might take the working session's cookies for a
-     * sign-in whatever password was sent.
+     * Sends the account once, whatever comes of it, and with no cookies: Paizo might take the working session's
+     * cookies for a sign-in whatever password was sent.
      */
-    override suspend fun checkSignIn(account: Credentials) =
-        PaizoSession(http.freshSession(), InMemoryCredentialStore(), session.currentEndpoints(), timing)
-            .signIn(account)
-
-    override suspend fun signIn(account: Credentials) = session.signIn(account)
+    override suspend fun checkSignIn(account: Credentials) {
+        val signIn = PaizoSignIn(http.freshSession(), session.currentEndpoints())
+        signIn.openPage()
+        if (signIn.send(account) != SignInAnswer.Accepted) throw PaizoError.SignInRejected()
+    }
 
     /** Forgets the session's token and cookies, so that the next account signed in gets a library of its own. */
     override suspend fun forgetLibrary() = session.forget()

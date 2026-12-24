@@ -2,7 +2,6 @@ package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.models.LibrarySource
 import io.github.scooper4711.scrollkeeper.library.paizo.FakePaizo
-import io.github.scooper4711.scrollkeeper.library.paizo.FileCoverStore
 import io.github.scooper4711.tabletopkit.accounts.CredentialStore
 import io.github.scooper4711.tabletopkit.accounts.CredentialStoreError
 import io.github.scooper4711.tabletopkit.accounts.Credentials
@@ -59,7 +58,7 @@ class LibraryAccountTest {
 
         assertEquals(AccountState.SignedOut, store.state.value.account)
         assertNull(harness.credentials.load())
-        assertNull(harness.stored().loadSettings().signInRefused, "nothing is kept, so nothing can be sent again")
+        assertFalse(harness.refusal.isSet, "nothing is kept, so nothing can be sent again")
     }
 
     @Test
@@ -142,11 +141,11 @@ class LibraryAccountTest {
 
         assertEquals(AccountState.SignedIn(FakePaizo.EMAIL), store.state.value.account)
         assertEquals(FakePaizo.ACCOUNT, harness.credentials.load())
-        assertNull(harness.stored().loadSettings().signInRefused, "the kept account wasn't the one refused")
+        assertFalse(harness.refusal.isSet, "the kept account wasn't the one refused")
     }
 
     @Test
-    fun `an accepted password is checked, then signs the working session in`() = runTest {
+    fun `an accepted password is checked, and the working session uses it when it next asks`() = runTest {
         val harness = StoreHarness(this, temporary)
         val store = harness.makeSyncedStore()
         val checking = FakePaizo().apply { installSignIn() }
@@ -156,8 +155,18 @@ class LibraryAccountTest {
         assertEquals(AccountOutcome.Done, store.signIn(FakePaizo.ACCOUNT))
 
         assertEquals(1, checking.count("action=check_login"))
-        assertEquals(before + 1, harness.paizo.count("action=check_login"))
+        assertEquals(before, harness.paizo.count("action=check_login"))
+        assertEquals(1, harness.paizo.forgotten)
         assertEquals(AccountState.SignedIn(FakePaizo.EMAIL), store.state.value.account)
+
+        harness.paizo.on("GET https://store.paizo.com/customer/current.jwt") { request ->
+            val isSignedIn = harness.paizo.count("action=check_login") > before
+            FakePaizo.answer(request, if (isSignedIn) FakePaizo.TOKEN else "")
+        }
+        store.checkForNewTitles()
+        store.awaitIdle()
+        assertEquals(before + 1, harness.paizo.count("action=check_login"))
+        assertEquals("", store.state.value.sync.failure)
     }
 
     @Test

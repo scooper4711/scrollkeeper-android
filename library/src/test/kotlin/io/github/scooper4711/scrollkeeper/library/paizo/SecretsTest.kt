@@ -1,7 +1,6 @@
 package io.github.scooper4711.scrollkeeper.library.paizo
 
 import io.github.scooper4711.scrollkeeper.library.Fixtures
-import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
 import io.github.scooper4711.tabletopkit.http.HttpStatusError
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -23,7 +22,7 @@ class SecretsTest {
         secrets.forEach { assertTrue(it !in text) { "shows a secret of ${it.length} characters" } }
 
     private fun TestScope.makeProvider() =
-        PaizoProvider(paizo, InMemoryCredentialStore(FakePaizo.ACCOUNT), virtualTiming())
+        PaizoProvider(paizo, keptPassword(), virtualTiming())
 
     /** Every step fails in every way, with an answer that quotes the secrets back. */
     @Test
@@ -42,9 +41,8 @@ class SecretsTest {
             paizo.on(step, text, status)
             val provider = makeProvider()
             val calls = listOf<suspend () -> Unit>(
-                { provider.checkSignIn(FakePaizo.ACCOUNT) }, { provider.signIn(FakePaizo.ACCOUNT) },
-                { provider.fetchNew(emptySet()) {} }, { provider.downloadURL(file) },
-                { provider.fetchFileStatus("core") }
+                { provider.checkSignIn(FakePaizo.ACCOUNT) }, { provider.fetchNew(emptySet()) {} },
+                { provider.downloadURL(file) }, { provider.fetchFileStatus("core") }
             )
             calls.forEach { call -> runCatching { call() }.exceptionOrNull()?.let { failures += it } }
         }
@@ -64,7 +62,7 @@ class SecretsTest {
         val page = SyncPage(listOf(Fixtures.entitlement("Book").copy(filePath = signedPath)), 1, 1, 1)
         assertEquals("SyncPage(1 entitlements, 1 of 1, page 1)", "$page")
         assertHidden("$page $file $provider ${paizo.requests} ${FlexibleString(FakePaizo.TOKEN)}")
-        val session = PaizoSession(paizo, InMemoryCredentialStore(FakePaizo.ACCOUNT), timing = virtualTiming())
+        val session = PaizoSession(paizo, keptPassword(), timing = virtualTiming())
         session.customerToken()
         assertHidden("$session ${session.currentEndpoints()}")
     }
@@ -78,7 +76,7 @@ class SecretsTest {
             paizo.installSignedInStore()
             paizo.installDownloads()
             val provider = makeProvider()
-            provider.signIn(FakePaizo.ACCOUNT)
+            provider.checkSignIn(FakePaizo.ACCOUNT)
             provider.downloadURL(file)
             assertThrows<HttpStatusError> { provider.fetchFileStatus("core") }
         } finally {
