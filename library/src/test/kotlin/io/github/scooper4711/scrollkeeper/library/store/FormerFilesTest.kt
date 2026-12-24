@@ -59,6 +59,11 @@ class FormerFilesTest {
 
             assertEquals(FormerFiles(2, 12, isNew = true), store.state.value.former)
             assertEquals(listOf("First/Book.pdf", "First/Set/One.pdf"), harness.files())
+            store.dismissFormerNotice()
+            store.loadLibrary()
+            store.awaitIdle()
+            testScheduler.advanceUntilIdle()
+            assertEquals(FormerFiles(2, 12, isNew = false), store.state.value.former, "read once, and still offered")
             val reopened = harness.makeSyncedStore()
             assertEquals(FormerFiles(2, 12, isNew = false), reopened.state.value.former, "said once, offered always")
         }

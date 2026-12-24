@@ -38,6 +38,9 @@ interface AccountActions {
     /** Forgets the account. What was fetched with it stays until another account signs in; the books stay then too. */
     suspend fun signOut(): AccountOutcome
 
+    /** The user has read that an earlier account left books on this device. */
+    fun dismissFormerNotice()
+
     /** Deletes the books an earlier account left on this device. */
     fun removeFormerFiles()
 

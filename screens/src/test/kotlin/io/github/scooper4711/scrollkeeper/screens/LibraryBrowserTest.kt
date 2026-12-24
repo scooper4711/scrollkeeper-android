@@ -212,11 +212,16 @@ class LibraryBrowserTest {
     fun `what an earlier account left is said above the titles until the accounts are opened`() = browsing { browser ->
         library.value = library.value.copy(former = FormerFiles(2, 12, isNew = true))
         assertEquals("2 downloads (1 KB)", browser.frame.value.formerFiles)
+        browser.open(Page.Settings)
+        assertEquals(emptyList(), actions.calls)
 
         browser.open(Page.Accounts)
-        browser.back()
+        assertEquals(listOf("dismissFormerNotice"), actions.calls)
 
+        library.value = library.value.copy(former = FormerFiles(2, 12, isNew = false))
         assertEquals("", browser.frame.value.formerFiles)
         assertEquals("2 downloads (1 KB)", browser.accounts.value.formerFiles)
+        browser.open(Page.Accounts)
+        assertEquals(1, actions.calls.size)
     }
 }
