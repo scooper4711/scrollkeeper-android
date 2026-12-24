@@ -73,10 +73,14 @@ internal class StoreDownloads(
     fun download(packageID: String) = ask {
         val owned = library.find(packageID) ?: return@ask
         if (owned.edition.entitlement !in BuiltInTitles && !core.current.isSignedIn) return@ask
+        environment.password.userAsked()
         runner.add(owned.edition, owned.title)
     }
 
-    fun retry(packageID: String) = ask { runner.retry(packageID) }
+    fun retry(packageID: String) = ask {
+        environment.password.userAsked()
+        runner.retry(packageID)
+    }
 
     fun cancel(packageID: String) = ask { leaving { runner.cancel(packageID) } }
 

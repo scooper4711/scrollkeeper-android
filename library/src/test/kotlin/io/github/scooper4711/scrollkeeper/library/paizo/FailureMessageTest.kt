@@ -1,5 +1,6 @@
 package io.github.scooper4711.scrollkeeper.library.paizo
 
+import io.github.scooper4711.tabletopkit.accounts.KeptPasswordError
 import io.github.scooper4711.tabletopkit.http.ConnectionError
 import io.github.scooper4711.tabletopkit.http.ConnectionError.Code
 import io.github.scooper4711.tabletopkit.http.HttpStatusError
@@ -39,14 +40,16 @@ class FailureMessageTest {
         val messages = Code.entries.groupBy { FailureMessage.text(ConnectionError(it)) }
         assertEquals(
             listOf(
-                Code.NotConnectedToInternet, Code.NetworkConnectionLost, Code.DataNotAllowed,
-                Code.InternationalRoamingOff
+                Code.NotConnectedToInternet, Code.DataNotAllowed, Code.InternationalRoamingOff
             ),
             messages["You are not connected to the internet. Connect and try again."]
         )
         assertEquals(
-            listOf(Code.TimedOut, Code.CannotFindHost, Code.CannotConnectToHost, Code.DnsLookupFailed),
-            messages["Paizo's website did not answer. Check your connection, or try again later."]
+            setOf(
+                Code.NetworkConnectionLost, Code.TimedOut, Code.CannotFindHost, Code.CannotConnectToHost,
+                Code.DnsLookupFailed
+            ),
+            messages["Paizo's website did not answer. Check your connection, or try again later."]?.toSet()
         )
         assertEquals(listOf(Code.Other), messages[Code.Other.description])
         assertFalse(FailureMessage.isSiteChange(ConnectionError(Code.TimedOut)))
@@ -70,6 +73,10 @@ class FailureMessageTest {
     fun `other failures keep their own words`() {
         val sentences = mapOf(
             PaizoError.CredentialsMissing() to
+                "Signing in failed: no Paizo account is set up. Add your account in Settings.",
+            PaizoError.of(KeptPasswordError.Unanswered()) to
+                "Signing in failed: Paizo did not answer. Try again later.",
+            PaizoError.of(KeptPasswordError.NoAccount()) to
                 "Signing in failed: no Paizo account is set up. Add your account in Settings.",
             PaizoError.SignInRejected() to "Signing in failed: Paizo did not accept the email and password.",
             PaizoError.TokenExpired() to

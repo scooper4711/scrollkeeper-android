@@ -8,7 +8,7 @@ import io.github.scooper4711.scrollkeeper.library.downloads.NetworkWatch
 import io.github.scooper4711.scrollkeeper.library.downloads.RunStarter
 import io.github.scooper4711.scrollkeeper.library.paizo.LibraryProvider
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryRepository
-import io.github.scooper4711.tabletopkit.accounts.CredentialStore
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
 import io.github.scooper4711.tabletopkit.http.HttpClient
 import java.io.File
 import java.time.Instant
@@ -21,8 +21,8 @@ class LibraryEnvironment(
     val http: HttpClient,
     /** Talks to the store the library comes from. */
     val provider: LibraryProvider,
-    /** Where the account is kept. */
-    val credentials: CredentialStore,
+    /** The kept account, and the only way its password is sent. One for the process, since it counts. */
+    val password: KeptPassword,
     /** What the device does for a download. */
     val devices: DownloadDevices,
     /** Holds the catalog, what the user entered and the app's own files. */

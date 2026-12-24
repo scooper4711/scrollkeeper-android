@@ -1,5 +1,7 @@
 package io.github.scooper4711.scrollkeeper.library.paizo
 
+import io.github.scooper4711.tabletopkit.accounts.KeptPasswordError
+
 /**
  * Failures talking to Paizo, beside the kit's `HttpStatusError` and `ConnectionError`. Each names the operation that
  * failed and why, in words for the user, and none holds an address, a token or anything of the account.
@@ -15,6 +17,9 @@ sealed class PaizoError(message: String) : Exception(message) {
         "Signing in failed: Paizo did not accept the email and password. Update your password under Accounts."
     )
 
+    /** The kept password was sent as often as it may be by itself, and no answer came. */
+    class SignInUnanswered : PaizoError("Signing in failed: Paizo did not answer. Try again later.")
+
     data class UnexpectedResponse(val operation: String) :
         PaizoError("$operation failed: Paizo's answer was not in the expected form.")
 
@@ -25,4 +30,13 @@ sealed class PaizoError(message: String) : Exception(message) {
 
     data class FileUnavailable(val name: String) :
         PaizoError("Downloading failed: Paizo has no file attached to $name.")
+
+    internal companion object {
+        /** The same in words that name Paizo. */
+        fun of(error: KeptPasswordError): PaizoError = when (error) {
+            is KeptPasswordError.NoAccount -> CredentialsMissing()
+            is KeptPasswordError.Refused -> KeptPasswordRefused()
+            is KeptPasswordError.Unanswered, is KeptPasswordError.AccountChanged -> SignInUnanswered()
+        }
+    }
 }

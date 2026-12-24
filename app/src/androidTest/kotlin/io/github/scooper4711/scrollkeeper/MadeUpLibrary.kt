@@ -20,6 +20,8 @@ import io.github.scooper4711.scrollkeeper.screens.DayFormats
 import io.github.scooper4711.scrollkeeper.screens.LibraryBrowser
 import io.github.scooper4711.tabletopkit.accounts.Credentials
 import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
+import io.github.scooper4711.tabletopkit.accounts.RefusalFile
 import io.github.scooper4711.tabletopkit.http.HttpClient
 import io.github.scooper4711.tabletopkit.http.HttpRequest
 import io.github.scooper4711.tabletopkit.http.HttpResponse
@@ -47,11 +49,12 @@ internal class MadeUpLibrary : AutoCloseable {
 
     init {
         folder.deleteRecursively()
-        val credentials = InMemoryCredentialStore(account)
+        val mark = RefusalFile(File(folder, "refused"))
+        val password = KeptPassword(InMemoryCredentialStore(account), mark)
         environment = LibraryEnvironment(
             http = NoStore,
-            provider = PaizoProvider(NoStore, credentials),
-            credentials = credentials,
+            provider = PaizoProvider(NoStore, password),
+            password = password,
             devices = DownloadDevices(NoFetcher, NoNetwork) {},
             dataDirectory = File(folder, "Library"),
             booksDirectory = books

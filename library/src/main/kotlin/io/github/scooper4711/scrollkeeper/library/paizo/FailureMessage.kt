@@ -42,9 +42,11 @@ object FailureMessage {
     }
 
     private fun connectionText(error: ConnectionError): String = when (error.code) {
-        Code.NotConnectedToInternet, Code.NetworkConnectionLost, Code.DataNotAllowed, Code.InternationalRoamingOff ->
+        Code.NotConnectedToInternet, Code.DataNotAllowed, Code.InternationalRoamingOff ->
             "You are not connected to the internet. Connect and try again."
-        Code.TimedOut, Code.CannotFindHost, Code.CannotConnectToHost, Code.DnsLookupFailed ->
+        // A lost connection is one the site closed: the device may well be online.
+        Code.NetworkConnectionLost, Code.TimedOut, Code.CannotFindHost, Code.CannotConnectToHost,
+        Code.DnsLookupFailed ->
             "Paizo's website did not answer. Check your connection, or try again later."
         else -> error.code.description
     }

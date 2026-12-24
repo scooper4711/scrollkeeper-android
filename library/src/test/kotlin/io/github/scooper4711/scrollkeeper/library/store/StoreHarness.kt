@@ -12,6 +12,8 @@ import io.github.scooper4711.scrollkeeper.library.stored.LibraryRepository
 import io.github.scooper4711.tabletopkit.accounts.CredentialStore
 import io.github.scooper4711.tabletopkit.accounts.Credentials
 import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
+import io.github.scooper4711.tabletopkit.accounts.RefusalFile
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +38,8 @@ internal class StoreHarness(
     val data = File(temporary, "Library")
     val books = File(temporary, "Books")
     var credentials: CredentialStore = InMemoryCredentialStore(account)
+    /** Remembers across launches that Paizo refused the kept password. */
+    val refusal = RefusalFile(File(temporary, "paizo-account.refused"))
     var updateCheckPolicy = UpdateCheckPolicy.standard
 
     /** The free titles added to the library; none unless a test asks for them. */
@@ -71,10 +75,12 @@ internal class StoreHarness(
     fun stored(): LibraryRepository = LibraryRepository(data)
 
     fun makeStore(): LibraryStore {
+        // Anew for every launch, over what the device keeps.
+        val password = KeptPassword(credentials, refusal)
         environment = LibraryEnvironment(
             http = paizo,
-            provider = PaizoProvider(paizo, credentials, scope.virtualTiming()),
-            credentials = credentials,
+            provider = PaizoProvider(paizo, password, scope.virtualTiming()),
+            password = password,
             devices = DownloadDevices(fetcher, network, ::startRun),
             dataDirectory = data,
             booksDirectory = books,

@@ -2,6 +2,7 @@ package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.checks.UpdateCheckLog
 import io.github.scooper4711.scrollkeeper.library.models.Entitlement
+import io.github.scooper4711.scrollkeeper.library.paizo.PaizoError
 import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryOwner
 import io.github.scooper4711.tabletopkit.accounts.Credentials
@@ -41,10 +42,18 @@ internal class LibraryAccount(
     /** One coming or going of an account at a time. */
     private val turn = Mutex()
 
-    /** Takes the stored account as signed in; it is checked when it is next used. */
+    private val password = environment.password
+
+    /**
+     * Takes the stored account as signed in; it is checked when it is next used. When Paizo has refused it, that is
+     * said from the start, since nothing is asked with it until the user signs in anew.
+     */
     fun restore() {
-        val stored = environment.credentials.load()?.takeIf { it.isComplete } ?: return
-        core.show { it.copy(account = AccountState.SignedIn(stored.email)) }
+        val email = password.email ?: return
+        core.show { it.copy(account = AccountState.SignedIn(email)) }
+        if (!password.isRefused) return
+        val refusal = PaizoError.KeptPasswordRefused().message.orEmpty()
+        core.show { it.copy(sync = it.sync.copy(failure = refusal)) }
     }
 
     /**
@@ -63,8 +72,8 @@ internal class LibraryAccount(
     }
 
     /**
-     * Checks the account with Paizo in a session of its own, keeps it and signs the working session in with it. The
-     * account the stored list is of goes on with it. Any other one replaces it: that list goes, and what was
+     * Checks the account with Paizo in a session of its own and keeps it; the working session then signs in with it.
+     * The account the stored list is of goes on with it. Any other one replaces it: that list goes, and what was
      * downloaded for it is noted. Then the library is listed in full, unless it was signed in and known already.
      *
      * When Paizo refuses the account, or it can't be kept, the answer says why and the account stays as it was,
@@ -117,12 +126,11 @@ internal class LibraryAccount(
 
     private suspend fun leave(): AccountOutcome {
         try {
-            environment.credentials.delete()
+            password.forget()
         } catch (error: Exception) {
             return AccountOutcome.Refused(StoreWords.text(error, StoreWords.SIGN_OUT))
         }
         core.show { it.copy(account = AccountState.SignedOut) }
-        core.provider.clearRefusal()
         work.stop()
         core.provider.forgetLibrary()
         core.show { it.copy(sync = SyncProgress()) }
@@ -135,18 +143,19 @@ internal class LibraryAccount(
         val replaces: Boolean
         try {
             replaces = preparesSwitch(owner)
-            environment.credentials.save(account)
+            password.keep(account)
         } catch (error: Exception) {
             val otherwise = if (error is IOException) StoreWords.NOT_KEPT else StoreWords.SIGN_IN
             return AccountOutcome.Refused(StoreWords.text(error, otherwise))
         }
-        core.show { it.copy(account = AccountState.SignedIn(account.email)) }
-        core.provider.clearRefusal()
+        core.show { it.copy(account = AccountState.SignedIn(account.email), sync = it.sync.copy(failure = "")) }
         if (replaces) {
             work.stop()
             replaceLibrary(owner)
+        } else {
+            // The working session may still be on its way in with the old password.
+            core.provider.forgetLibrary()
         }
-        signWorkingSessionIn(account)
         if (!wasSignedIn || !core.isKnownToTheEnd) work.listLibrary()
         return AccountOutcome.Done
     }
@@ -157,11 +166,11 @@ internal class LibraryAccount(
      * nobody is named for, with nobody signed in, is taken for nobody's rather than for the new account's.
      */
     private suspend fun preparesSwitch(owner: String): Boolean {
-        val kept = environment.credentials.load()?.takeIf { it.isComplete }
+        val kept = password.email
         val listed = core.snapshot.entitlements
         return onDisk {
             val named = core.accounts.owners()[core.source.key]
-            val present = named ?: kept?.let { LibraryOwner.of(it.email) } ?: LibraryOwner.NOBODY
+            val present = named ?: kept?.let(LibraryOwner::of) ?: LibraryOwner.NOBODY
             if (present == owner) return@onDisk false
             noteDownloads(present, listed)
             if (named == null) core.accounts.setOwner(core.source, present)
@@ -180,18 +189,6 @@ internal class LibraryAccount(
             core.source, owner, records.filesBelow(books) { it in listed },
             others = records.filesBelow(books) { it !in listed && it !in left }
         )
-    }
-
-    /**
-     * The working session may still hold the old account's. Failing here is harmless: the sync signs in again with
-     * the account just kept.
-     */
-    private suspend fun signWorkingSessionIn(account: Credentials) {
-        try {
-            core.provider.signIn(account)
-        } catch (_: Exception) {
-            // The sync says what is wrong, if it still is.
-        }
     }
 
     /**

@@ -1,6 +1,9 @@
 package io.github.scooper4711.scrollkeeper.library.paizo
 
 import io.github.scooper4711.tabletopkit.accounts.Credentials
+import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
+import io.github.scooper4711.tabletopkit.accounts.InMemoryRefusalMark
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
 import io.github.scooper4711.tabletopkit.http.HttpClient
 import io.github.scooper4711.tabletopkit.http.HttpRequest
 import io.github.scooper4711.tabletopkit.http.HttpResponse
@@ -23,6 +26,10 @@ val TestScope.now: Instant
 
 /** The session runs, and reads the clock, in the test's virtual time. */
 fun TestScope.virtualTiming() = SessionTiming(now = { now }, dispatcher = StandardTestDispatcher(testScheduler))
+
+/** An account kept in memory, as the app keeps it. */
+fun keptPassword(account: Credentials = FakePaizo.ACCOUNT) =
+    KeptPassword(InMemoryCredentialStore(account), InMemoryRefusalMark())
 
 /** Paizo's store and library app, made up: answers from handlers and records what was asked. No request leaves it. */
 class FakePaizo : HttpClient {

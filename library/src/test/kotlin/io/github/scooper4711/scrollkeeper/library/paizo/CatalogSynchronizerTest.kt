@@ -3,6 +3,8 @@ package io.github.scooper4711.scrollkeeper.library.paizo
 import io.github.scooper4711.scrollkeeper.library.paizo.FakePaizo.Companion.answer
 import io.github.scooper4711.tabletopkit.accounts.Credentials
 import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
+import io.github.scooper4711.tabletopkit.accounts.InMemoryRefusalMark
+import io.github.scooper4711.tabletopkit.accounts.KeptPassword
 import io.github.scooper4711.tabletopkit.http.HttpStatusError
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +34,7 @@ class CatalogSynchronizerTest {
 
     private fun TestScope.makeProvider(recordCount: Int): PaizoProvider {
         paizo.installLibrary((1..recordCount).map { PaizoPages.record("p$it", "Book $it") })
-        return PaizoProvider(paizo, credentials, virtualTiming())
+        return PaizoProvider(paizo, KeptPassword(credentials, InMemoryRefusalMark()), virtualTiming())
     }
 
     private suspend fun PaizoProvider.fetchAll() = fetchAll(CatalogSynchronizer.CONCURRENT_PAGES) { pages += it }
@@ -114,8 +116,8 @@ class CatalogSynchronizerTest {
         credentials.save(Credentials(FakePaizo.EMAIL, "changed"))
         val provider = makeProvider(4)
         paizo.on("GET https://store.paizo.com/customer/current.jwt", "", status = 404)
-        assertThrows<PaizoError.SignInRejected> { provider.fetchAll() }
-        assertThrows<PaizoError.SignInRejected> { provider.fetchNew(emptySet()) { pages += it } }
+        assertThrows<PaizoError.KeptPasswordRefused> { provider.fetchAll() }
+        assertThrows<PaizoError.KeptPasswordRefused> { provider.fetchNew(emptySet()) { pages += it } }
         assertEquals(1, paizo.count("action=check_login"))
         assertEquals(0, pageRequests)
         credentials.delete()

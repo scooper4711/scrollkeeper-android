@@ -157,7 +157,7 @@ class BackgroundDownloadTest {
 
         assertEquals(listOf(JobState.Failed(refusal)), store.state.value.jobs.map { it.state })
         assertEquals(1, harness.paizo.count("action=check_login"))
-        assertTrue(harness.stored().loadSettings().signInRefused != null)
+        assertTrue(harness.refusal.isSet)
         assertEquals(0, harness.fetcher.links.size)
     }
 

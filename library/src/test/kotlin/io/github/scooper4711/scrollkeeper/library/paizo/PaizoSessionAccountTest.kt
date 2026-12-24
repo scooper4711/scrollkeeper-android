@@ -2,12 +2,10 @@ package io.github.scooper4711.scrollkeeper.library.paizo
 
 import io.github.scooper4711.scrollkeeper.library.paizo.FakePaizo.Companion.answer
 import io.github.scooper4711.tabletopkit.accounts.Credentials
-import io.github.scooper4711.tabletopkit.accounts.InMemoryCredentialStore
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -25,12 +23,19 @@ class PaizoSessionAccountTest {
 
     /** Whose store session it is: like Paizo's, that of the last customer signed in, whichever session asked. */
     private var current = first.email
-    private var signInTakes = 0.seconds
+
+    private val password = keptPassword(first)
+
+    /** As the store does when the user signs in as another customer. */
+    private suspend fun PaizoSession.replaceAccount() {
+        password.keep(second)
+        current = second.email
+        forget()
+    }
 
     private fun TestScope.makeSession(): PaizoSession {
         paizo.installSignIn()
         paizo.on(FakePaizo.CHECK_LOGIN) { request ->
-            delay(signInTakes)
             val fields = FakePaizo.formFields(request)
             val customer = listOf(first, second)
                 .firstOrNull { it == Credentials(fields.getValue("login_email"), fields.getValue("login_pass")) }
@@ -38,7 +43,7 @@ class PaizoSessionAccountTest {
             FakePaizo.signedIn(customer != null)
         }
         paizo.on("/customer/current.jwt") { answer(it, tokenOf(current)) }
-        return PaizoSession(paizo, InMemoryCredentialStore(first), timing = virtualTiming())
+        return PaizoSession(paizo, password, timing = virtualTiming())
     }
 
     private fun tokenOf(email: String) = FakePaizo.makeToken(START.plusSeconds(900), email)
@@ -47,7 +52,7 @@ class PaizoSessionAccountTest {
     fun `signing in as another customer drops the cached token`() = runTest {
         val session = makeSession()
         assertEquals(tokenOf(first.email), session.customerToken())
-        session.signIn(second)
+        session.replaceAccount()
         assertEquals(tokenOf(second.email), session.customerToken())
     }
 
@@ -55,6 +60,7 @@ class PaizoSessionAccountTest {
     fun `a token on its way during a sign-in is asked for again`() = runTest {
         for (endsWhenCanceled in listOf(true, false)) {
             current = first.email
+            password.keep(first)
             val session = makeSession()
             paizo.on("/customer/current.jwt") { request ->
                 // Read now, answered later: by then it is the old customer's.
@@ -65,7 +71,7 @@ class PaizoSessionAccountTest {
             val token = async { session.customerToken() }
             runCurrent()
 
-            session.signIn(second)
+            session.replaceAccount()
 
             assertEquals(tokenOf(second.email), token.await())
             assertEquals(tokenOf(second.email), session.customerToken())
@@ -86,35 +92,8 @@ class PaizoSessionAccountTest {
         }
         val token = async { session.customerToken() }
         runCurrent()
-        session.signIn(second)
+        session.replaceAccount()
         assertEquals(tokenOf(second.email), token.await())
-    }
-
-    @Test
-    fun `token requests wait for every sign-in under way`() = runTest {
-        val session = makeSession()
-        signInTakes = 5.seconds
-        val one = async { session.signIn(first) }
-        runCurrent()
-        val token = async { session.customerToken() }
-        delay(3.seconds)
-        val other = async { session.signIn(second) }
-
-        assertEquals(tokenOf(second.email), token.await())
-        assertEquals(1, paizo.count("current.jwt"))
-        one.await()
-        other.await()
-    }
-
-    @Test
-    fun `a sign-in whose caller left is still waited for`() = runTest {
-        val session = makeSession()
-        signInTakes = 5.seconds
-        val signIn = async { session.signIn(second) }
-        runCurrent()
-        signIn.cancelAndJoin()
-        assertEquals(tokenOf(second.email), session.customerToken())
-        assertEquals(1, paizo.count("current.jwt"))
     }
 
     @Test
@@ -161,5 +140,25 @@ class PaizoSessionAccountTest {
         session.customerToken()
         assertEquals(1, paizo.forgotten)
         assertEquals(2, paizo.count("current.jwt"))
+    }
+
+    @Test
+    fun `an answer that comes after another customer signed in is dropped, with the cookies it brought`() = runTest {
+        val session = makeSession()
+        var isSignedIn = false
+        paizo.on("/customer/current.jwt") { answer(it, if (isSignedIn) tokenOf(current) else "") }
+        paizo.on(FakePaizo.CHECK_LOGIN) { request ->
+            val email = FakePaizo.formFields(request).getValue("login_email")
+            // Kept, but the session hasn't been told yet.
+            if (email == first.email) password.keep(second)
+            isSignedIn = true
+            current = email
+            FakePaizo.signedIn(true)
+        }
+
+        assertEquals(tokenOf(second.email), session.customerToken())
+
+        assertEquals(2, paizo.count("action=check_login"))
+        assertEquals(1, paizo.forgotten)
     }
 }

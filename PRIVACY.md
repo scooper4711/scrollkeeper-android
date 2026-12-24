@@ -13,8 +13,8 @@ only to Paizo. They are in no backup. The sign-in session is kept in memory and 
 process ends. Paizo learns what any sign-in and download tells it, under Paizo's own privacy policy; the developer
 sees none of it.
 
-If Paizo refuses your password, Scrollkeeper keeps the time of that refusal, so that it doesn't send the password
-again until you sign in anew.
+If Paizo refuses your password, Scrollkeeper keeps a note on your device that it did, with nothing of the account in
+it, so that it doesn't send the password again until you sign in anew. The note is in no backup.
 
 Sign Out removes your email address and password from your device. Your library list, its cover pictures and
 descriptions, your tags, the types and games you chose for titles, and the files you downloaded stay, so anyone who

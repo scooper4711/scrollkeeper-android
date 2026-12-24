@@ -38,7 +38,7 @@ internal class LibraryMemory(private val core: StoreCore) {
     private fun readStored(): Index {
         val environment = core.environment
         val snapshot = environment.repository.load()
-        val hasAccount = environment.credentials.load()?.isComplete == true
+        val hasAccount = environment.password.email != null
         val titles = EntitlementGrouper.makeTitles(snapshot.adding(environment.builtInTitles))
         return Index(titles, isWhole = environment.repository.hasCatalog || !hasAccount)
     }
