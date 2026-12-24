@@ -70,6 +70,8 @@ dependencies {
 
     testImplementation(kotlin("test-junit5"))
 
+    // The Apple app's rule cases, which Android's own patterns have to answer too.
+    androidTestImplementation(testFixtures(project(":library")))
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.core)
