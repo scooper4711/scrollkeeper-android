@@ -68,9 +68,15 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
 
     private fun files(edition: Edition, records: DownloadRecords): List<File> {
         val record = records.downloads[edition.id] ?: return emptyList()
+        val files = filesOnDisk(record)
+        return if (record.archive) BookNames.inReadingOrder(files, File(root, record.file)) else files
+    }
+
+    /** In no particular order: that is work, and not needed to know whether a book is there. */
+    private fun filesOnDisk(record: DownloadRecord): List<File> {
         val file = File(root, record.file)
         return when {
-            record.archive -> FinishedFiles.under(file).sortedWith(BookNames.readingOrder)
+            record.archive -> FinishedFiles.under(file)
             file.isFile -> listOf(file)
             else -> emptyList()
         }
@@ -79,7 +85,7 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
     private fun isOutdated(edition: Edition, records: DownloadRecords): Boolean {
         val updated = edition.entitlement.dateUpdated ?: return false
         val record = records.downloads[edition.id] ?: return false
-        return updated > record.downloaded && files(edition, records).isNotEmpty()
+        return updated > record.downloaded && filesOnDisk(record).isNotEmpty()
     }
 
     /** False when Paizo has replaced a PDF with a zip or the other way around, which needs another kind of place. */
