@@ -8,6 +8,7 @@ import io.github.scooper4711.scrollkeeper.library.stored.DownloadRecords
 import io.github.scooper4711.scrollkeeper.library.stored.FinishedFiles
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryRepository
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 
 /**
@@ -59,6 +60,12 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
         require(DownloadRecord.staysInside(path)) { "Only a book below the books folder is deleted" }
         deleteFiles(path)
         repository.updateDownloads { records -> DownloadRecords(records.downloads.filterValues { it.file != path }) }
+    }
+
+    override fun deleteAll() {
+        root.listFiles().orEmpty().forEach { it.deleteTree() }
+        if (root.listFiles().orEmpty().isNotEmpty()) throw IOException("Deleting the books failed: a file is left")
+        repository.updateDownloads { DownloadRecords() }
     }
 
     private fun files(edition: Edition, records: DownloadRecords): List<File> {

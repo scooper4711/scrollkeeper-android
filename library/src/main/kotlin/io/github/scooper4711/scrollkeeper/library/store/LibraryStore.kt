@@ -63,6 +63,10 @@ class LibraryStore(environment: LibraryEnvironment) {
     /** Forgets the account. What was fetched with it stays until another account signs in; the books stay then too. */
     suspend fun signOut(): AccountOutcome = withContext(core.confined) { parts.account.signOut() }
 
+    /** Removes the account, its list and its covers from this device; the tags and the books only when chosen. */
+    suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome =
+        withContext(core.confined) { parts.account.removeLibrary(also) }
+
     /** The user looks at the title: the moment to learn whether its downloads are still current. */
     fun checkForUpdates(titleID: String) = act { parts.updateChecks.check(titleID) }
 

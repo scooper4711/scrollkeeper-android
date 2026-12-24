@@ -4,6 +4,7 @@ import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
+import io.github.scooper4711.scrollkeeper.library.store.AlsoRemoved
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 
 /** Notes what it is asked to do, and answers a sign-in with `outcome`. */
@@ -26,6 +27,8 @@ class RecordingActions : LibraryActions {
     }
 
     override suspend fun signOut(): AccountOutcome = outcome.also { note("signOut") }
+    override suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome =
+        outcome.also { note("removeLibrary tags=${also.userData} books=${also.books}") }
     override fun removeFormerFiles() = note("removeFormerFiles")
     override fun startDemo() = note("startDemo")
     override fun leaveDemo() = note("leaveDemo")

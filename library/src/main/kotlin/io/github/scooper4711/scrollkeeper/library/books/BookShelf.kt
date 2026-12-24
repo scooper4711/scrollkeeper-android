@@ -51,4 +51,8 @@ interface BookShelf {
     /** Deletes the book at `path` below the books folder, whatever title it was, and the records that name it. */
     @Throws(IOException::class)
     fun delete(path: String)
+
+    /** Deletes every book and every record. Throws when a file is still there. */
+    @Throws(IOException::class)
+    fun deleteAll()
 }

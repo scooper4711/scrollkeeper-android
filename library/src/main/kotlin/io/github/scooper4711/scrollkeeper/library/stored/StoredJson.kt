@@ -47,10 +47,13 @@ internal object StoredJson {
     /** Renames `file` to a free name beside it, such as `userdata-unreadable-1.json`. It is never deleted. */
     @Throws(IOException::class)
     fun setAside(file: File) {
-        val name = file.nameWithoutExtension
-        val free = generateSequence(1) { it + 1 }
-            .map { file.resolveSibling("$name-unreadable-$it.${file.extension}") }
-            .first { !it.exists() }
+        val free = asideNames(file).first { !it.exists() }
         Files.move(file.toPath(), free.toPath())
     }
+
+    /** What `setAside` has made of `file` so far. */
+    fun setAsideCopies(file: File): List<File> = asideNames(file).takeWhile { it.exists() }.toList()
+
+    private fun asideNames(file: File): Sequence<File> = generateSequence(1) { it + 1 }
+        .map { file.resolveSibling("${file.nameWithoutExtension}-unreadable-$it.${file.extension}") }
 }

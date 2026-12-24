@@ -141,6 +141,15 @@ internal class StoreCore(val environment: LibraryEnvironment) {
         withContext(environment.dispatcher) { repository.removeAccountData() }
     }
 
+    /** Deletes the user's tags, types and games, here and on the disk. Throws when it can't. */
+    suspend fun removeUserData() {
+        snapshot = snapshot.copy(tags = emptyMap(), choices = emptyMap())
+        awaitSaves()
+        withContext(environment.dispatcher) { repository.removeUserData() }
+        show { it.copy(unreadableFiles = emptySet(), showsUnreadableNotice = false) }
+        rebuildTitles()
+    }
+
     /** Returns once everything asked for has been saved. */
     suspend fun awaitSaves() = saves.join()
 

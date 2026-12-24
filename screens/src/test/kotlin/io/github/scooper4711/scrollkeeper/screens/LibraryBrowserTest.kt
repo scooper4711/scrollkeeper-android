@@ -5,6 +5,7 @@ import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibraryQuery
 import io.github.scooper4711.scrollkeeper.library.query.LibraryScope
 import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
+import io.github.scooper4711.scrollkeeper.library.store.AlsoRemoved
 import io.github.scooper4711.scrollkeeper.library.store.FormerFiles
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.store.SyncProgress
@@ -218,5 +219,18 @@ class LibraryBrowserTest {
 
         assertEquals("", browser.frame.value.formerFiles)
         assertEquals("2 downloads (1 KB)", browser.accounts.value.formerFiles)
+    }
+
+    @Test
+    fun `removing the library passes on what was chosen, and says why when it fails`() = browsing { browser ->
+        browser.search("map")
+        browser.removeLibrary(AlsoRemoved(books = true))
+        assertEquals(listOf("removeLibrary tags=false books=true"), actions.calls)
+        assertEquals("", browser.query.value.searchText)
+        assertEquals("", browser.signOutProblem.value)
+
+        actions.outcome = AccountOutcome.Refused("Not all of it.")
+        browser.removeLibrary(AlsoRemoved())
+        assertEquals("Not all of it.", browser.signOutProblem.value)
     }
 }

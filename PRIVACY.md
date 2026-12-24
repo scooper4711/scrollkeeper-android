@@ -26,6 +26,10 @@ the address itself. For an account that another one replaced, it also keeps a li
 that it can offer to remove them. It never removes them without asking. Neither the mark nor the list leaves your
 device, and neither is in a backup.
 
+Remove Library from This Device, on the Accounts page, removes your email address and password, your library list, its
+cover pictures and descriptions, and the mark and the list of files described above. Your tags, types and games, and
+all downloaded files, are removed with them when you choose so there; otherwise they stay.
+
 The demo library needs no account, and nothing in it is asked of or sent to anyone.
 
 ## What stays on your device

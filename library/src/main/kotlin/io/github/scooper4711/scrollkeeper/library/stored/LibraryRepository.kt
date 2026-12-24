@@ -108,6 +108,16 @@ class LibraryRepository(private val directory: File) {
         for (name in listOf(CATALOG, METADATA, UPDATE_CHECKS)) Files.deleteIfExists(file(name).toPath())
     }
 
+    /** Deletes the user's tags, types and games, those that were set aside too. Only for a user who chose that. */
+    @Throws(IOException::class)
+    fun removeUserData() = synchronized(lock) {
+        for (kind in UserDataFile.entries) {
+            Files.deleteIfExists(file(kind.fileName).toPath())
+            StoredJson.setAsideCopies(file(kind.fileName)).forEach { Files.deleteIfExists(it.toPath()) }
+            unreadable.remove(kind)
+        }
+    }
+
     fun loadSettings(): LibrarySettings = synchronized(lock) { settings.load() }
 
     @Throws(IOException::class)

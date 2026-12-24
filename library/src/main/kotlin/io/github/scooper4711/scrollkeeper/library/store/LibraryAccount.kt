@@ -23,6 +23,14 @@ internal class AccountWork(
     val listLibrary: () -> Unit
 )
 
+/** What goes with the library when the user removes it from this device, each only when chosen. */
+data class AlsoRemoved(
+    /** The tags, and the types and games chosen for titles. */
+    val userData: Boolean = false,
+    /** Every downloaded file. */
+    val books: Boolean = false
+)
+
 /** The account the library is read with: taking the kept one up at launch, signing in and signing out. */
 internal class LibraryAccount(
     private val core: StoreCore,
@@ -83,6 +91,29 @@ internal class LibraryAccount(
      * When the kept password can't be removed, the answer says why and the account stays as it is.
      */
     suspend fun signOut(): AccountOutcome = withContext(NonCancellable) { turn.withLock { leave() } }
+
+    /**
+     * Removes the account, its list and its covers from this device, and what else the user chose by name. When some
+     * of it can't be removed the answer says so, and the user can ask again: signed out, it is still there to ask.
+     */
+    suspend fun removeLibrary(also: AlsoRemoved): AccountOutcome =
+        withContext(NonCancellable) { turn.withLock { leaveNothing(also) } }
+
+    private suspend fun leaveNothing(also: AlsoRemoved): AccountOutcome {
+        val left = leave()
+        if (left is AccountOutcome.Refused) return left
+        return try {
+            if (also.books) onDisk { environment.shelf.deleteAll() }
+            forgetList()
+            if (also.userData) core.removeUserData()
+            onDisk { core.accounts.removeAll() }
+            core.isListAnothers = false
+            AccountOutcome.Done
+        } catch (_: IOException) {
+            core.refreshShelf()
+            AccountOutcome.Refused(StoreWords.NOT_REMOVED)
+        }
+    }
 
     private suspend fun leave(): AccountOutcome {
         try {
@@ -171,6 +202,16 @@ internal class LibraryAccount(
     private suspend fun replaceLibrary(owner: String) {
         val isNobodys = noteOwner(LibraryOwner.NOBODY)
         core.isListAnothers = !isNobodys
+        try {
+            forgetList()
+        } catch (_: IOException) {
+            return
+        }
+        if (noteOwner(owner)) core.isListAnothers = false
+    }
+
+    /** Throws when the list can't be removed from the disk; it is forgotten all the same. */
+    private suspend fun forgetList() {
         environment.provider.forgetLibrary()
         core.snapshot = CatalogSnapshot(tags = core.snapshot.tags, choices = core.snapshot.choices)
         core.checkLog = UpdateCheckLog()
@@ -182,12 +223,7 @@ internal class LibraryAccount(
         // Only now: a sync that ran to its end while being stopped has marked itself complete.
         core.markKnownToTheEnd(false)
         core.saveSettings()
-        try {
-            core.removeAccountData()
-        } catch (_: IOException) {
-            return
-        }
-        if (noteOwner(owner)) core.isListAnothers = false
+        core.removeAccountData()
     }
 
     /** False when it can't be written: the mark that is there stays, and the next start sees to it. */
