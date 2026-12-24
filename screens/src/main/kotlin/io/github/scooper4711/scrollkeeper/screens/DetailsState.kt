@@ -4,6 +4,7 @@ import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibraryFacets
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import java.time.Instant
 
 /** One fact about a title, such as "Author" and the name. */

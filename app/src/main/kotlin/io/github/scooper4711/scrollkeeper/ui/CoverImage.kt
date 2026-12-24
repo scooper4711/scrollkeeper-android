@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.scooper4711.scrollkeeper.CoverSource
+import io.github.scooper4711.scrollkeeper.files.CoverSource
 import io.github.scooper4711.scrollkeeper.screens.CoverState
 
 /** Where covers come from; without a source every cover is drawn. */

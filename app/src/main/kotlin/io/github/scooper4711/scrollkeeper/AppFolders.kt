@@ -10,11 +10,15 @@ class AppFolders(files: File) {
     /** The library's JSON files: `LibraryRepository`'s folder. */
     val library = File(files, LIBRARY)
 
-    /** The downloaded books: `FileBookShelf`'s folder, and the only one another app is handed a file from. */
+    /** The downloaded books: `FileBookShelf`'s folder, which another app is handed a file from. */
     val books = File(files, BOOKS)
+
+    /** All that the demo library keeps; leaving the demo deletes it. Its books are below, in a `Books` of their own. */
+    val demo = File(files, DEMO)
 
     companion object {
         const val LIBRARY = "Library"
         const val BOOKS = "Books"
+        const val DEMO = "Demo"
     }
 }

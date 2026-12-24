@@ -55,6 +55,8 @@ android {
 
 dependencies {
     implementation(project(":screens"))
+    implementation(project(":device"))
+    implementation(project(":kit-accounts-android"))
     implementation(project(":kit-about-compose"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

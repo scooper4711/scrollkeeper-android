@@ -4,6 +4,9 @@ import io.github.scooper4711.scrollkeeper.library.downloads.JobState
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibraryQuery
 import io.github.scooper4711.scrollkeeper.library.query.LibraryScope
+import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
+import io.github.scooper4711.scrollkeeper.library.store.SyncProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

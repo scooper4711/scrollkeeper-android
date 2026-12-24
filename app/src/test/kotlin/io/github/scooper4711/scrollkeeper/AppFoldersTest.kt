@@ -39,15 +39,19 @@ class AppFoldersTest {
     }
 
     @Test
-    fun onlyTheBooksFolderIsHandedOn() {
+    fun onlyTheBooksAreHandedOn() {
         val paths = elements("file_paths.xml").drop(1)
         val folders = paths.map { it.tagName + ":" + it.getAttribute("path") }
-        assertEquals(listOf("files-path:${AppFolders.BOOKS}/"), folders)
+        val demoBooks = "${AppFolders.DEMO}/${AppFolders.BOOKS}"
+        assertEquals(listOf("files-path:${AppFolders.BOOKS}/", "files-path:$demoBooks/"), folders)
     }
 
     @Test
     fun theFoldersAreBelowTheAppsOwn() {
         val folders = AppFolders(File("/files"))
-        assertEquals(listOf("/files/Library", "/files/Books"), listOf(folders.library.path, folders.books.path))
+        assertEquals(
+            listOf("/files/Library", "/files/Books", "/files/Demo"),
+            listOf(folders.library.path, folders.books.path, folders.demo.path)
+        )
     }
 }

@@ -11,13 +11,13 @@ import io.github.scooper4711.scrollkeeper.ui.ScrollkeeperTheme
 
 /** The app's one window. */
 class MainActivity : ComponentActivity() {
-    private val library: OpenLibrary?
+    private val library: OpenLibrary
         get() = (application as ScrollkeeperApplication).library
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        savedInstanceState?.let { saved -> library?.browser?.restore(placeIn(saved)) }
+        savedInstanceState?.let { saved -> library.browser.restore(placeIn(saved)) }
         setContent {
             ScrollkeeperTheme { ScrollkeeperScreen(library) }
         }
@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
     /** For when Android ends the process: a rotation keeps the browser as it is. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        library?.browser?.let { keep(it, outState) }
+        keep(library.browser, outState)
     }
 
     private fun keep(browser: LibraryBrowser, state: Bundle) {

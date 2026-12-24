@@ -3,6 +3,8 @@ package io.github.scooper4711.scrollkeeper.screens
 import io.github.scooper4711.scrollkeeper.library.query.LibraryQuery
 import io.github.scooper4711.scrollkeeper.library.query.LibraryScope
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
+import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -31,7 +33,7 @@ data class LibraryFrame(
             sort = library.sort,
             status = StatusLine.of(library),
             isDemo = library.isDemo,
-            canCheckForNewTitles = library.hasAccount && !library.sync.isRunning
+            canCheckForNewTitles = library.isSignedIn && !library.sync.isRunning
         )
     }
 }

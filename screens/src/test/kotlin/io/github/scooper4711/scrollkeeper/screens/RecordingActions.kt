@@ -3,6 +3,7 @@ package io.github.scooper4711.scrollkeeper.screens
 import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
+import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 
 /** Notes what it is asked to do, and answers a sign-in with `outcome`. */

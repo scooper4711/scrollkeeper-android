@@ -3,6 +3,7 @@ package io.github.scooper4711.scrollkeeper.screens
 import io.github.scooper4711.scrollkeeper.library.downloads.DownloadJob
 import io.github.scooper4711.scrollkeeper.library.downloads.DownloadPace
 import io.github.scooper4711.scrollkeeper.library.downloads.JobState
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 
 /** One download in the list: its bar or its state in words, and its buttons (`DownloadJobRow`). */
 data class DownloadRow(

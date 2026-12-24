@@ -6,10 +6,6 @@
     <string name="cancel">Cancel</string>
     <string name="download">Download</string>
 
-    <!-- Until the app can read a library (NoLibraryYet). -->
-    <string name="no_library_yet">No Library Yet</string>
-    <string name="no_library_yet_text">This version of Scrollkeeper can\'t read your Paizo library yet. A later version will.</string>
-
     <!-- About; the notices and the links\' names are the kit\'s. -->
     <string name="about_app">About Scrollkeeper</string>
     <string name="about_tagline">An unofficial library manager for your Paizo purchases.</string>

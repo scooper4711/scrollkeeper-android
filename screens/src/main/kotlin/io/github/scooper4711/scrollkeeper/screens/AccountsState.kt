@@ -1,5 +1,7 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.store.AccountState
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
 
 /** The account as the Accounts page shows it (`AccountSection`, `StoreAccount`). */

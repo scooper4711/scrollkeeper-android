@@ -4,7 +4,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -31,8 +34,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The ways through the library, on the preview's made-up titles. Nothing here signs in or
- * downloads. For a phone: a wide window keeps the details open, and Back leaves the app there.
+ * The ways through the library, on the demo's made-up titles. Nothing here signs in, and the demo's downloads
+ * never use the network. For a phone: a wide window keeps the details open, and Back leaves the app there.
  */
 @RunWith(AndroidJUnit4::class)
 class LibraryTest {
@@ -40,15 +43,15 @@ class LibraryTest {
     val compose = createEmptyComposeRule()
 
     @Before
-    fun startAtTheLibrary() = AppLaunch.reset()
+    fun startAtTheDemo() = AppLaunch.startDemo()
 
     @After
-    fun goBackToTheLibrary() = AppLaunch.reset()
+    fun leaveTheDemo() = AppLaunch.leaveDemo()
 
     @Test
     fun aTitleOpensAndBackReturnsToTheLibrary() {
         AppLaunch.launch().use { window ->
-            openTitle(HARBOR)
+            openTitle(FIRST)
             window.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.waitForNoTag(DETAILS)
             compose.onNodeWithTag(CATALOG).assertIsDisplayed()
@@ -58,23 +61,23 @@ class LibraryTest {
     @Test
     fun aFilterLeavesTitlesOutUntilItIsCleared() {
         AppLaunch.launch().use { window ->
-            compose.waitForText(HARBOR)
+            compose.waitForText(FIRST)
             compose.onNodeWithTag(FILTER_BUTTON).performClick()
             compose.waitForTag(FILTER_PANEL)
             chooseInPanel("Type")
             chooseInPanel("Bounties")
-            compose.waitForNoText(HARBOR)
+            compose.waitForNoText(FIRST)
             compose.onNodeWithTag(CLEAR_FILTERS).performClick()
             window.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.waitForNoTag(FILTER_PANEL)
-            compose.waitForText(HARBOR)
+            compose.waitForText(FIRST)
         }
     }
 
     @Test
     fun aTagIsAddedToATitle() {
         AppLaunch.launch().use {
-            openTitle(HARBOR)
+            openTitle(FIRST)
             compose.onNodeWithTag(TAG_FIELD).performScrollTo().performTextInput("For Friday")
             compose.onNodeWithTag(TAG_FIELD).performImeAction()
             compose.waitForText("For Friday")
@@ -84,12 +87,29 @@ class LibraryTest {
     @Test
     fun aSearchFindsTheTitlesWithItsWords() {
         AppLaunch.launch().use {
-            compose.waitForText(HARBOR)
-            compose.onNodeWithTag(SEARCH_FIELD).performTextInput("errand")
-            compose.waitForNoText(HARBOR)
-            compose.waitForText(ERRAND)
+            compose.waitForText(FIRST)
+            compose.onNodeWithTag(SEARCH_FIELD).performTextInput("missing")
+            compose.waitForNoText(FIRST)
+            compose.waitForText(BOUNTY)
         }
     }
+
+    @Test
+    fun aDownloadFinishesAndTheBookCanBeOpened() {
+        AppLaunch.launch().use {
+            openTitle(FIRST)
+            press(R.string.download)
+            compose.waitForText(AppLaunch.text(R.string.books_notice_title))
+            compose.onNode(hasText(AppLaunch.text(R.string.download)) and hasAnyAncestor(isDialog())).performClick()
+            compose.waitUntil(DOWNLOAD_MILLIS) { named(R.string.open).fetchSemanticsNodes().isNotEmpty() }
+        }
+    }
+
+    /** The button of the title's one edition: it is spoken with the edition's name behind its word. */
+    private fun press(word: Int) = named(word).onFirst().performScrollTo().performClick()
+
+    private fun named(word: Int) =
+        compose.onAllNodesWithContentDescription("${AppLaunch.text(word)}, ", substring = true)
 
     private fun openTitle(title: String) {
         compose.waitForTag(CATALOG)
@@ -106,7 +126,9 @@ class LibraryTest {
     }
 
     private companion object {
-        const val HARBOR = "Pathfinder Flip-Mat: Sample Harbor"
-        const val ERRAND = "Pathfinder Bounty #7: The Sample Errand"
+        /** A demo download takes eight seconds. */
+        const val DOWNLOAD_MILLIS = 30_000L
+        const val FIRST = "Field Guide Sample Alien Core"
+        const val BOUNTY = "Sample Bounty #1: The Missing Cat"
     }
 }

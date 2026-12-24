@@ -25,7 +25,7 @@ class LibraryStore(environment: LibraryEnvironment) {
     private val parts = StoreParts(environment)
     private val core = parts.core
 
-    val state: StateFlow<LibraryStoreState> = core.state.asStateFlow()
+    val state: StateFlow<LibraryState> = core.state.asStateFlow()
 
     /** True for the demo library, whose data is thrown away when it ends. */
     val isDemo: Boolean = environment.isDemo

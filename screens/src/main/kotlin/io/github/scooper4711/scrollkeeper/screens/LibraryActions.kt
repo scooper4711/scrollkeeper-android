@@ -3,6 +3,7 @@ package io.github.scooper4711.scrollkeeper.screens
 import io.github.scooper4711.scrollkeeper.library.models.GameSystem
 import io.github.scooper4711.scrollkeeper.library.models.ProductLine
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
+import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 
 /**
@@ -42,14 +43,6 @@ interface AccountActions {
 
     /** Leaves the demo library, removing its data. */
     fun leaveDemo()
-}
-
-/** What came of signing in or out. */
-sealed interface AccountOutcome {
-    data object Done : AccountOutcome
-
-    /** It failed, and the account is as it was. `message` says why, in words for the user. */
-    data class Refused(val message: String) : AccountOutcome
 }
 
 /** Downloads, each named by its edition's package ID. */

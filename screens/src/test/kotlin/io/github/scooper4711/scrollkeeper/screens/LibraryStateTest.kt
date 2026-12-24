@@ -1,5 +1,9 @@
 package io.github.scooper4711.scrollkeeper.screens
 
+import io.github.scooper4711.scrollkeeper.library.store.AccountState
+import io.github.scooper4711.scrollkeeper.library.store.ArtworkProgress
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
+import io.github.scooper4711.scrollkeeper.library.store.SyncProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

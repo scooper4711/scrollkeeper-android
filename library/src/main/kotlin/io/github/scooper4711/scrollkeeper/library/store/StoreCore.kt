@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class StoreCore(val environment: LibraryEnvironment) {
     val confined: CoroutineDispatcher = environment.dispatcher.limitedParallelism(1)
     val scope = CoroutineScope(SupervisorJob() + confined)
-    val state = MutableStateFlow(LibraryStoreState(isDemo = environment.isDemo))
+    val state = MutableStateFlow(LibraryState(isDemo = environment.isDemo))
     val covers = FileCoverStore(environment.coversDirectory)
 
     var snapshot = CatalogSnapshot()
@@ -38,7 +38,7 @@ internal class StoreCore(val environment: LibraryEnvironment) {
 
     private val saves = SaveQueue(scope, environment.dispatcher)
 
-    val current: LibraryStoreState
+    val current: LibraryState
         get() = state.value
 
     val repository: LibraryRepository
@@ -51,7 +51,7 @@ internal class StoreCore(val environment: LibraryEnvironment) {
     val isKnownToTheEnd: Boolean
         get() = settings.hasCompletedFullSync(source)
 
-    fun show(change: (LibraryStoreState) -> LibraryStoreState) {
+    fun show(change: (LibraryState) -> LibraryState) {
         state.value = change(state.value)
     }
 

@@ -4,6 +4,8 @@ import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.query.LibraryDownloads
 import io.github.scooper4711.scrollkeeper.library.query.LibraryFacets
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
+import io.github.scooper4711.scrollkeeper.library.store.BookOnDevice
+import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 
 /**
  * What the list, the scopes and the filters are worked out from. Apart from the rest of `LibraryState`, so a step of a
@@ -38,7 +40,7 @@ internal data class Standing(
 ) {
     companion object {
         fun of(library: LibraryState) =
-            Standing(library.isLoaded, library.hasAccount, library.sync.isRunning, library.sync.failure)
+            Standing(library.isLoaded, library.isSignedIn, library.sync.isRunning, library.sync.failure)
     }
 }
 
