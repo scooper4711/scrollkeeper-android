@@ -56,6 +56,8 @@ internal class MadeUpLibrary : AutoCloseable {
             dataDirectory = File(folder, "Library"),
             booksDirectory = books
         )
+        // Without a stored list the store wouldn't believe that it is complete, and would offer nothing.
+        environment.repository.saveEntitlements(emptyList())
         environment.repository.updateSettings { it.withCompletedFullSync(LibrarySource.Paizo) }
         session = LibrarySession(environment, DemoSetup(File(folder, "Demo")))
         browser = LibraryBrowser(
