@@ -1,6 +1,7 @@
 package io.github.scooper4711.scrollkeeper.library.paizo
 
 import io.github.scooper4711.scrollkeeper.library.Fixtures
+import io.github.scooper4711.scrollkeeper.library.foreignAddresses
 import io.github.scooper4711.tabletopkit.http.ConnectionError
 import io.github.scooper4711.tabletopkit.http.HttpRequest
 import kotlinx.coroutines.test.runTest
@@ -41,13 +42,7 @@ class PaizoAddressTest {
     /** The customer's token goes into every address of the app's, so a page can't send it to somebody else. */
     @Test
     fun `an address outside Paizo's is never taken`() {
-        val foreign = listOf(
-            "https://library.example", "https://paizo.com.example", "https://notpaizo.com", "https://example/paizo.com",
-            "https://app.paizo.com@library.example", "https://library.example#.paizo.com",
-            "https://user@app.paizo.com", "https://app.paizo.com:8443", "https://library.example?.paizo.com",
-            "https://library.example\\.paizo.com"
-        )
-        for (address in foreign) {
+        for (address in foreignAddresses) {
             assertEquals(endpoints.app, endpoints.applying("const appUrl = \"$address\"").app, address)
         }
     }
