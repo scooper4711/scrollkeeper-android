@@ -22,6 +22,8 @@ data class LibraryState(
     val titles: List<LibraryTitle> = emptyList(),
     /** The books on this device, by package ID. */
     val books: Map<String, BookOnDevice> = emptyMap(),
+    /** All downloads on this device, those of an earlier account included: what removing them all would delete. */
+    val downloaded: DownloadTotal = DownloadTotal(),
     /** The SKUs of the titles whose cover is on this device. */
     val covers: Set<String> = emptySet(),
     /** Every download that is running, waiting, interrupted or failed, in the order they were asked for. */
@@ -49,6 +51,9 @@ data class LibraryState(
 
     fun title(id: String): LibraryTitle? = titles.firstOrNull { it.id == id }
 }
+
+/** How many downloads there are, an unpacked archive counted as one, and the size of their files together. */
+data class DownloadTotal(val count: Int = 0, val bytes: Long = 0)
 
 /** A downloaded book: its file, or an unpacked archive's files, the book itself first. */
 data class BookOnDevice(val files: List<File>, val isOutdated: Boolean = false)

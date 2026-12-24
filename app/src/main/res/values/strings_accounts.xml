@@ -22,8 +22,10 @@
     <string name="remove_library_question">Remove the library from this device?</string>
     <string name="remove_library_message">Your email address and password, the list of your titles and their covers are removed. What you own at the store isn\'t affected. To remove more, choose it here:</string>
     <string name="remove_library_tags">My tags, and the types and games I chose</string>
-    <string name="remove_library_books">All downloaded files</string>
-    <string name="remove_library">Remove</string>
+    <!-- %1$s is "214 downloads (19.0 GB)". -->
+    <string name="remove_library_books">All downloaded files: %1$s</string>
+    <string name="remove_library_warning">Some of these may no longer be available from the store.</string>
+    <string name="remove_library">Remove Library</string>
     <string name="account_footnote">The password is kept encrypted on this device and is only sent to store.paizo.com.</string>
 
     <string name="sign_in_title">Sign In to Paizo Library</string>

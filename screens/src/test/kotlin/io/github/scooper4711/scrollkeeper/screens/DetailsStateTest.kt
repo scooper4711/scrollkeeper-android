@@ -8,6 +8,7 @@ import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
 import io.github.scooper4711.scrollkeeper.library.query.LibraryFacets
 import io.github.scooper4711.scrollkeeper.library.store.AccountState
 import io.github.scooper4711.scrollkeeper.library.store.BookOnDevice
+import io.github.scooper4711.scrollkeeper.library.store.DownloadTotal
 import io.github.scooper4711.scrollkeeper.library.store.FormerFiles
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.stored.UserDataFile
@@ -230,5 +231,16 @@ class DetailsStateTest {
         assertEquals("1 download (1 KB)", left(1, 5))
         assertEquals("3 downloads (12.3 MB)", left(3, 12_345_678))
         assertEquals("40 downloads (19.0 GB)", left(40, 19_000_000_000))
+    }
+
+    @Test
+    fun `all downloads are counted, and the button that removes them says how many`() {
+        fun words(count: Int, bytes: Long) =
+            AccountsState.of(SampleLibrary.library().copy(downloaded = DownloadTotal(count, bytes)))
+                .let { it.downloads to it.removesDownloads }
+
+        assertEquals("" to "", words(0, 0))
+        assertEquals("1 download (12.3 MB)" to "Remove Library and 1 Download", words(1, 12_345_678))
+        assertEquals("214 downloads (19.0 GB)" to "Remove Library and 214 Downloads", words(214, 19_000_000_000))
     }
 }

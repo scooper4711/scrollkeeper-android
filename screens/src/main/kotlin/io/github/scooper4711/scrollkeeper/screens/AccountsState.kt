@@ -19,20 +19,35 @@ data class AccountsState(
      */
     val isDemo: Boolean = false,
     /** "3 downloads (1.2 GB)", those an earlier account left on this device; empty for none. */
-    val formerFiles: String = ""
+    val formerFiles: String = "",
+    /** The same for all downloads on this device. */
+    val downloads: String = "",
+    /** The words of the button that removes the downloads with the library; empty when there are none. */
+    val removesDownloads: String = ""
 ) {
     companion object {
         internal fun of(library: LibraryState): AccountsState =
             if (library.isDemo) {
                 AccountsState(status = "", isDemo = true)
             } else {
-                of(library.account).copy(formerFiles = formerFiles(library.former))
+                val all = library.downloaded
+                of(library.account).copy(
+                    formerFiles = formerFiles(library.former),
+                    downloads = downloads(all.count, all.bytes),
+                    removesDownloads = when (all.count) {
+                        0 -> ""
+                        1 -> "Remove Library and 1 Download"
+                        else -> "Remove Library and ${all.count} Downloads"
+                    }
+                )
             }
 
-        internal fun formerFiles(former: FormerFiles): String = when (former.count) {
+        internal fun formerFiles(former: FormerFiles): String = downloads(former.count, former.bytes)
+
+        private fun downloads(count: Int, bytes: Long): String = when (count) {
             0 -> ""
-            1 -> "1 download (${fileSize(former.bytes)})"
-            else -> "${former.count} downloads (${fileSize(former.bytes)})"
+            1 -> "1 download (${fileSize(bytes)})"
+            else -> "$count downloads (${fileSize(bytes)})"
         }
 
         private fun of(account: AccountState): AccountsState = when (account) {

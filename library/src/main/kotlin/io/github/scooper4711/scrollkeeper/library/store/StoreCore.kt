@@ -165,7 +165,9 @@ internal class StoreCore(val environment: LibraryEnvironment) {
         }.toMap()
         val stored = covers.storedFileNames()
         val covered = titles.map { it.sku }.filter { FileCoverStore.fileName(it) in stored }.toSet()
-        show { it.copy(titles = titles, books = books, covers = covered) }
+        val downloads = repository.loadDownloads().filesBelow(environment.booksDirectory) { true }
+        val total = DownloadTotal(downloads.size, downloads.sumOf { it.size })
+        show { it.copy(titles = titles, books = books, downloaded = total, covers = covered) }
     }
 
     private enum class StoredFile { Catalog, Metadata, Tags, Choices, UpdateChecks, Settings }
