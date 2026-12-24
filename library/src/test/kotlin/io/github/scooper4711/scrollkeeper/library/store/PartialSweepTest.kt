@@ -8,6 +8,7 @@ import io.github.scooper4711.scrollkeeper.library.stored.QueuedDownload
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -65,6 +66,24 @@ class PartialSweepTest {
             assertEquals(3, harness.fetcher.discarded.size)
             harness.books.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `removing the library deletes all that is unfinished, also what a killed app left, and no book`() = runTest {
+        val harness = harnessWithLeftovers(listOf(queued))
+        val cutOff = File(harness.books, "Gone Title/.Maps.unpacking/one.pdf")
+        cutOff.apply { parentFile.mkdirs() }.writeText("bytes")
+        val store = harness.makeStore()
+        store.start(AskedBy.Background)
+
+        assertEquals(AccountOutcome.Done, store.removeLibrary(AlsoRemoved()))
+
+        val kept = setOf(
+            "Pathfinder Adventure/Finished.pdf", "Chapters/notes.download", ".hidden/part.download",
+            "../Library/keep.download"
+        )
+        assertEquals(kept, harness.remaining())
+        assertFalse(File(harness.books, "Gone Title").exists())
     }
 
     @Test

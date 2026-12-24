@@ -103,6 +103,7 @@ internal class LibraryAccount(
         val left = leave()
         if (left is AccountOutcome.Refused) return left
         return try {
+            onDisk { PartialSweep(environment, environment.devices.fetcher).sweepAll() }
             if (also.books) onDisk { environment.shelf.deleteAll() }
             forgetList()
             if (also.userData) core.removeUserData()

@@ -90,14 +90,17 @@ class RemoveLibraryTest {
     }
 
     @Test
-    fun `the books go when they are chosen, and nothing of the library is left`() = runTest {
+    fun `the books go when they are chosen, and a file the app didn't download stays`() = runTest {
         val harness = StoreHarness(this, temporary)
         val store = libraryWithBook(harness)
+        File(harness.books, "Carnival/Notes.txt").writeText("the user's own")
+        File(harness.books, "Mine.pdf").writeText("the user's own")
         store.signOut()
 
         assertEquals(AccountOutcome.Done, store.removeLibrary(AlsoRemoved(userData = true, books = true)))
 
-        assertEquals(emptyList(), harness.books.listFiles().orEmpty().toList())
+        val left = harness.books.walkTopDown().filter { it.isFile }.map { it.relativeTo(harness.books).path }.toSet()
+        assertEquals(setOf("Carnival/Notes.txt", "Mine.pdf"), left)
         assertTrue(harness.stored().loadDownloads().downloads.isEmpty())
         assertEquals(emptySet(), harness.dataFiles() - setOf("downloads.json", "queue.json"))
     }

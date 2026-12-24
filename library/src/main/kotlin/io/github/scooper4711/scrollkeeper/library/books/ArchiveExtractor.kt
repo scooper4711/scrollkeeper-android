@@ -19,6 +19,7 @@ class ArchiveError(val archiveName: String, val detail: String, cause: Throwable
 
 /** Unpacks zip archives. */
 object ArchiveExtractor {
+    private const val STAGING = ".unpacking"
     private const val RESOURCE_FORKS = "__MACOSX"
     private const val OLD_NAMES = "IBM437"
     private const val DAMAGED = "the archive is damaged."
@@ -31,7 +32,7 @@ object ArchiveExtractor {
      */
     @Throws(IOException::class)
     fun extract(archive: File, folder: File) {
-        val staging = folder.absoluteFile.resolveSibling(".${folder.name}.unpacking")
+        val staging = folder.absoluteFile.resolveSibling(".${folder.name}$STAGING")
         staging.deleteTree()
         Files.createDirectories(staging.toPath())
         try {
@@ -43,6 +44,10 @@ object ArchiveExtractor {
             staging.deleteRecursively()
         }
     }
+
+    /** True for the folder an archive is unpacked in. One that no unpacking is using was left by a cut-off one. */
+    internal fun isStaging(file: File): Boolean =
+        file.isDirectory && file.name.startsWith(".") && file.name.endsWith(STAGING)
 
     private fun unzip(archive: File, folder: File) = try {
         open(archive).use { zip -> zip.entries().asSequence().forEach { unpack(it, zip, folder.toPath()) } }
