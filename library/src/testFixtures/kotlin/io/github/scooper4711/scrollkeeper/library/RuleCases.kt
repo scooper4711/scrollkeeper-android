@@ -5,6 +5,8 @@ import io.github.scooper4711.scrollkeeper.library.models.Entitlement
 import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.models.ProductMetadata
 import io.github.scooper4711.scrollkeeper.library.paizo.PaizoDateParser
+import io.github.scooper4711.scrollkeeper.library.query.LibraryDownloads
+import io.github.scooper4711.scrollkeeper.library.query.LibraryQuery
 import io.github.scooper4711.scrollkeeper.library.rules.CatalogSnapshot
 import io.github.scooper4711.scrollkeeper.library.rules.ClassificationInput
 import io.github.scooper4711.scrollkeeper.library.rules.Classifier
@@ -46,7 +48,7 @@ fun ruleCases(json: String): List<RuleCase> = Json.parseToJsonElement(json).json
 private object RuleAnswers {
     val byRule: Map<String, (JsonObject) -> JsonElement> = mapOf(
         "classify" to ::classify, "levelRange" to ::levelRange, "normalizeTitle" to ::normalizeTitle,
-        "group" to ::group, "dates" to ::date, "sortKey" to ::sortKey
+        "group" to ::group, "dates" to ::date, "sortKey" to ::sortKey, "search" to ::search
     )
     val skipped = mapOf(
         "two stores: Paizo\u2019s names win (DriveThruRPG comes later on Android)" to
@@ -115,6 +117,17 @@ private object RuleAnswers {
 
     private fun sortKey(input: JsonObject): JsonElement =
         JsonPrimitive(LibraryTitle.naturalSortKey(input.text("title")))
+
+    /** Whether the search finds the one title made of the case's entitlement and what is known of it. */
+    private fun search(input: JsonObject): JsonElement {
+        val entitlement = Json.decodeFromJsonElement<Entitlement>(input.getValue("entitlement"))
+        val sku = entitlement.resolvedSKU
+        val metadata = ProductMetadata(sku, summary = input.text("summary"), author = input.text("author"))
+        val titles = EntitlementGrouper.makeTitles(
+            CatalogSnapshot(listOf(entitlement), mapOf(sku to metadata), mapOf(sku to input.texts("tags")))
+        )
+        return JsonPrimitive(LibraryQuery(searchText = input.text("search")).filter(titles, LibraryDownloads()).any())
+    }
 
     private fun JsonObject.text(key: String): String = this[key]?.jsonPrimitive?.content.orEmpty()
 
