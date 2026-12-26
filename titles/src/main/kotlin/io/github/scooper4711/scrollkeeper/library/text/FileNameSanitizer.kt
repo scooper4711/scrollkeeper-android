@@ -1,7 +1,7 @@
 package io.github.scooper4711.scrollkeeper.library.text
 
 /** Turns titles into names that are safe to use as file or folder names. */
-internal object FileNameSanitizer {
+object FileNameSanitizer {
     const val MAXIMUM_LENGTH = 120
     private const val FORBIDDEN = "/\\:?%*|\"<>"
 

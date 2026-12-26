@@ -9,7 +9,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlin.math.floor
 
 /** A date as the Apple app stores it: the seconds since the start of 2001, UTC, as a number. */
-internal object StoredDate : KSerializer<Instant> {
+object StoredDate : KSerializer<Instant> {
     private const val START_OF_2001 = 978_307_200L
     private const val NANOS = 1_000_000_000.0
 

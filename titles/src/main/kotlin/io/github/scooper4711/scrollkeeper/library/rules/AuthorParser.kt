@@ -6,7 +6,7 @@ import io.github.scooper4711.scrollkeeper.library.text.characterCount
 import io.github.scooper4711.scrollkeeper.library.text.lowercased
 
 /** Reads the author from a product summary: `Written by Kate Baker.` or a line `by Tim Hitchcock`. */
-internal object AuthorParser {
+object AuthorParser {
     // "by" only counts at the start of a line or straight after a quoted chapter title, so that
     // phrases such as "used by experienced GMs" are not taken for a credit.
     private val patterns = listOf(

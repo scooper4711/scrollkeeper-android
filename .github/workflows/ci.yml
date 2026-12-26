@@ -45,6 +45,7 @@ jobs:
         with:
           name: coverage
           path: |
+            titles/build/reports/jacoco/test/jacocoTestReport.xml
             library/build/reports/jacoco/test/jacocoTestReport.xml
             screens/build/reports/jacoco/test/jacocoTestReport.xml
             device/build/reports/coverage/test/debug/report.xml
@@ -56,6 +57,7 @@ jobs:
         with:
           name: reports
           path: |
+            titles/build/reports
             library/build/reports
             screens/build/reports
             app/build/reports

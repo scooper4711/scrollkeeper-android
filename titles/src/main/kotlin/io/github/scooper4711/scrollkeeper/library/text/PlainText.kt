@@ -18,7 +18,7 @@ private val lettersAndNumbers = setOf(
 )
 
 /** Lowercase, and a Greek sigma at the end of a word like any other: `lowercase` gives it another form there. */
-internal fun String.lowercased(): String =
+fun String.lowercased(): String =
     if (CAPITAL_SIGMA !in this) lowercase(Locale.ROOT)
     else codePointTexts().joinToString("") { it.lowercase(Locale.ROOT) }
 
@@ -26,14 +26,14 @@ internal fun String.lowercased(): String =
 internal fun String.trimmedSpaces(): String = trim(::isSpaceOrTab)
 
 /** The text without the blank space at its ends, line breaks too. */
-internal fun String.trimmedBlanks(): String =
+fun String.trimmedBlanks(): String =
     trim { isSpaceOrTab(it) || it in '\n'..'\r' || it == NEXT_LINE || it == '\u2028' || it == '\u2029' }
 
 private fun isSpaceOrTab(char: Char): Boolean =
     char == '\t' || char == ZERO_WIDTH_SPACE || Character.getType(char) == Character.SPACE_SEPARATOR.toInt()
 
 /** The number written in ASCII digits, or null. `toIntOrNull` reads the digits of every script. */
-internal fun String.wholeNumber(): Int? = if (all { it < '\u0080' }) toIntOrNull() else null
+fun String.wholeNumber(): Int? = if (all { it < '\u0080' }) toIntOrNull() else null
 
 /** True for letters, combining marks and all kinds of numbers: Foundation's alphanumerics. */
 internal fun isLetterOrNumber(codePoint: Int): Boolean = Character.getType(codePoint).toByte() in lettersAndNumbers
@@ -51,10 +51,10 @@ internal fun String.codePointTexts(): List<String> {
 }
 
 /** How many characters a reader sees: a letter and the accent that follows it are one. */
-internal fun String.characterCount(): Int = characterEnds().size
+fun String.characterCount(): Int = characterEnds().size
 
 /** The first `count` characters a reader sees. */
-internal fun String.firstCharacters(count: Int): String {
+fun String.firstCharacters(count: Int): String {
     val ends = characterEnds()
     return if (ends.size <= count) this else take(ends[count - 1])
 }
@@ -67,4 +67,4 @@ private fun String.characterEnds(): List<Int> {
 }
 
 /** One spelling for an accented letter, whether the text has it as one character or as a letter and a mark. */
-internal fun String.composed(): String = Normalizer.normalize(this, Normalizer.Form.NFC)
+fun String.composed(): String = Normalizer.normalize(this, Normalizer.Form.NFC)
