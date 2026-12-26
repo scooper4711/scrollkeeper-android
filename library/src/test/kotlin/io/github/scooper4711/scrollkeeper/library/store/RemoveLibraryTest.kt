@@ -8,6 +8,7 @@ import java.io.File
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
@@ -114,11 +115,37 @@ class RemoveLibraryTest {
         metadata.delete()
         File(metadata, "in the way").mkdirs()
 
-        assertEquals(AccountOutcome.Refused(StoreWords.NOT_REMOVED), store.removeLibrary(AlsoRemoved()))
+        val message = "Removing the library failed: some of it is still on this device. Try again."
+        assertEquals(AccountOutcome.Refused(message), store.removeLibrary(AlsoRemoved()))
         assertNull(harness.credentials.load())
 
         metadata.deleteRecursively()
         assertEquals(AccountOutcome.Done, store.removeLibrary(AlsoRemoved()))
         assertTrue(harness.book.exists())
+    }
+
+    @Test
+    fun `a book that can't be deleted keeps no other, and the reason is said`() = runTest {
+        val harness = StoreHarness(this, temporary)
+        val store = libraryWithBook(harness)
+        val other = File(harness.books, "Other/Book.pdf").apply { parentFile.mkdirs() }
+        other.writeText("book")
+        harness.environment.repository.updateDownloads {
+            it.with("other", DownloadRecord("Other/Book.pdf", Instant.EPOCH, archive = false))
+        }
+
+        harness.book.parentFile.whileLocked {
+            val message = "Removing the library failed: some of it is still on this device. " +
+                "Android didn't allow it. Try again."
+            assertEquals(AccountOutcome.Refused(message), store.removeLibrary(AlsoRemoved(books = true)))
+        }
+
+        assertTrue(harness.book.exists())
+        assertFalse(other.exists())
+        assertEquals(setOf("map"), harness.stored().loadDownloads().downloads.keys)
+        assertEquals(DownloadTotal(1, 3), store.state.value.downloaded, "what is left can be chosen again")
+
+        assertEquals(AccountOutcome.Done, store.removeLibrary(AlsoRemoved(books = true)))
+        assertFalse(harness.book.exists())
     }
 }

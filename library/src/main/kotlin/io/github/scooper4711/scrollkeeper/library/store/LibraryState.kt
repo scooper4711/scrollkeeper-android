@@ -44,7 +44,9 @@ data class LibraryState(
     /** True once the user has read that removing the app removes the books. Kept between launches. */
     val knowsBooksGoWithApp: Boolean = false,
     /** What an earlier account left on this device, for the user to remove or keep. */
-    val former: FormerFiles = FormerFiles()
+    val former: FormerFiles = FormerFiles(),
+    /** What the user asked to delete and is still there, until they have read it. */
+    val undeleted: UndeletedNotice = UndeletedNotice()
 ) {
     val isSignedIn: Boolean
         get() = account is AccountState.SignedIn
@@ -54,6 +56,12 @@ data class LibraryState(
 
 /** How many downloads there are, an unpacked archive counted as one, and the size of their files together. */
 data class DownloadTotal(val count: Int = 0, val bytes: Long = 0)
+
+/** Says that something wasn't deleted, and why. Empty: nothing to say. */
+data class UndeletedNotice(val title: String = "", val text: String = "") {
+    val isShown: Boolean
+        get() = title.isNotEmpty()
+}
 
 /** A downloaded book: its file, or an unpacked archive's files, the book itself first. */
 data class BookOnDevice(val files: List<File>, val isOutdated: Boolean = false)

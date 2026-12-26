@@ -162,6 +162,31 @@ class FormerFilesTest {
     }
 
     @Test
+    fun `what can't be deleted keeps nothing else, stays on offer, and the reason is said`() = runTest {
+        val harness = harness()
+        // The first of the three to be deleted.
+        harness.hasBook("first-0", "Alone/Map.pdf", "123")
+        val store = harness.makeSyncedStore()
+        store.signIn(TwoCustomers.second)
+        assertEquals(FormerFiles(3, 15, isNew = true), store.state.value.former)
+
+        File(harness.books, "Alone").whileLocked {
+            store.removeFormerFiles()
+            testScheduler.advanceUntilIdle()
+        }
+
+        assertEquals(listOf("Alone/Map.pdf"), harness.files())
+        assertEquals(FormerFiles(1, 3, isNew = true), store.state.value.former)
+        val text = "1 download is still on this device. Android didn't allow it."
+        assertEquals(UndeletedNotice("Not Everything Was Removed", text), store.state.value.undeleted)
+
+        store.removeFormerFiles()
+        testScheduler.advanceUntilIdle()
+        assertEquals(nothing, store.state.value.former)
+        assertEquals(emptyList(), harness.files())
+    }
+
+    @Test
     fun `a file that has changed since, or is gone, is neither offered nor removed`() = runTest {
         val harness = harness()
         val store = harness.makeSyncedStore()

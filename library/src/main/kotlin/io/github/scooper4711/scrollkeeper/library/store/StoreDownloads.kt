@@ -88,11 +88,18 @@ internal class StoreDownloads(
 
     fun dismiss(packageID: String) = ask { leaving { runner.dismiss(packageID) } }
 
-    /** Deletes the book from this device. */
+    /** Deletes the book from this device. When it is still there afterward, the state says why. */
     fun delete(packageID: String) = ask {
         val owned = library.find(packageID) ?: return@ask
-        onDisk { environment.shelf.delete(owned.edition) }
-        core.refreshShelf()
+        try {
+            onDisk { environment.shelf.delete(owned.edition) }
+            core.refreshShelf()
+        } catch (error: IOException) {
+            core.refreshShelf()
+            // Its files can be gone and only the record of it left, which is no book any more.
+            if (packageID !in core.current.books) return@ask
+            core.show { it.copy(undeleted = StoreWords.notDeleted(owned.edition.entitlement.displayName, error)) }
+        }
     }
 
     /**

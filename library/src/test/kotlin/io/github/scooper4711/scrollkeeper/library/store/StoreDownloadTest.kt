@@ -122,6 +122,48 @@ class StoreDownloadTest {
     }
 
     @Test
+    fun `a download that can't be deleted stays, and the reason is said until it is read`() = runTest {
+        val harness = StoreHarness(this, temporary)
+        val store = harness.makeSyncedStore()
+        store.download(single)
+        advanceUntilIdle()
+        val file = store.state.value.books.getValue(single).files.single()
+
+        file.parentFile.whileLocked {
+            store.deleteDownload(single)
+            advanceUntilIdle()
+        }
+
+        assertTrue(file.exists())
+        assertEquals(setOf(single), store.state.value.books.keys)
+        val name = store.edition(single).entitlement.displayName
+        val text = "\u201C$name\u201D is still on this device. Android didn't allow it."
+        assertEquals(UndeletedNotice("The Download Wasn't Deleted", text), store.state.value.undeleted)
+
+        store.dismissUndeletedNotice()
+        store.deleteDownload(single)
+        advanceUntilIdle()
+        assertFalse(store.state.value.undeleted.isShown)
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun `nothing is said of a book whose file is gone when only its record can't be changed`() = runTest {
+        val harness = StoreHarness(this, temporary)
+        val store = harness.makeSyncedStore()
+        store.download(single)
+        advanceUntilIdle()
+
+        harness.data.whileLocked {
+            store.deleteDownload(single)
+            advanceUntilIdle()
+        }
+
+        assertTrue(store.state.value.books.isEmpty())
+        assertFalse(store.state.value.undeleted.isShown)
+    }
+
+    @Test
     fun `a canceled download leaves no failure and no bytes`() = runTest {
         val harness = StoreHarness(this, temporary)
         harness.linkTo(single)
