@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.scooper4711.scrollkeeper.R
+import io.github.scooper4711.scrollkeeper.library.store.UndeletedNotice
 import io.github.scooper4711.scrollkeeper.screens.LibraryBrowser
 
 /** What the app has to say before the user goes on. */
@@ -20,8 +21,10 @@ import io.github.scooper4711.scrollkeeper.screens.LibraryBrowser
 internal fun Notices(browser: LibraryBrowser) {
     val waiting by browser.awaitingNotice.collectAsStateWithLifecycle()
     val unreadable by browser.unreadable.collectAsStateWithLifecycle()
+    val undeleted by browser.undeleted.collectAsStateWithLifecycle()
     when {
         unreadable.isShown -> UnreadableAlert(unreadable.text, browser)
+        undeleted.isShown -> UndeletedAlert(undeleted, browser.actions::dismissUndeletedNotice)
         waiting.isNotEmpty() -> BooksNotice(browser)
     }
 }
@@ -37,6 +40,17 @@ private fun BooksNotice(browser: LibraryBrowser) {
             TextButton(browser::downloadAfterNotice) { Text(stringResource(R.string.download)) }
         },
         dismissButton = { TextButton(browser::dismissNotice) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Something the user asked to delete is still there (`UndeletedDownloadAlerts`). */
+@Composable
+private fun UndeletedAlert(notice: UndeletedNotice, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(notice.title) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(notice.text) } },
+        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.ok)) } },
     )
 }
 

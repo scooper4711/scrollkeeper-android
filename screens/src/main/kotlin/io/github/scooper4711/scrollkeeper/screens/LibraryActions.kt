@@ -77,6 +77,9 @@ interface DownloadActions {
     /** Deletes the book from this device. */
     fun deleteDownload(packageID: String)
 
+    /** The user has read what wasn't deleted, and why. */
+    fun dismissUndeletedNotice()
+
     /** The user has read that removing the app removes the books. */
     fun acknowledgeBooksGoWithApp()
 }

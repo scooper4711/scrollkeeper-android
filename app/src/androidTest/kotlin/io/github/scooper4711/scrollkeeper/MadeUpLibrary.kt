@@ -80,6 +80,9 @@ internal class MadeUpLibrary : AutoCloseable {
         environment.repository.updateDownloads { it.with(id, record) }
     }
 
+    /** While `isLocked` nothing in the folder at `path` can be deleted: the disk itself refuses. */
+    fun setLocked(path: String, isLocked: Boolean) = check(File(books, path).setWritable(!isLocked))
+
     /** What an account that the present one replaced had downloaded. */
     fun hasFormer(vararg files: FormerFile) {
         val records = AccountRecords(environment.dataDirectory)

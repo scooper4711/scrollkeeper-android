@@ -52,7 +52,10 @@ interface BookShelf {
     @Throws(IOException::class)
     fun delete(path: String)
 
-    /** Deletes every book there is a record of, then the records. A file the app has no record of stays. */
+    /**
+     * Deletes every book there is a record of, with its record. A file the app has no record of stays. A book that
+     * can't be deleted keeps its record and doesn't keep the others; then this throws, for the first of them.
+     */
     @Throws(IOException::class)
     fun deleteAll()
 }

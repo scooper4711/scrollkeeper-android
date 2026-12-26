@@ -47,23 +47,38 @@ internal class FormerFilesOffer(private val core: StoreCore) {
     }
 
     /**
-     * Removes what is offered at this moment. What can't be deleted stays, and stays on offer. While the library is
+     * Removes what is offered at this moment. What can't be deleted stays, keeps nothing else from being deleted, and
+     * stays on offer; the state says why. While the library is
      * being listed nobody can say what the account lacks: then nothing is removed, and the offer stands.
      */
     suspend fun remove() {
         if (!core.current.isSignedIn || core.current.sync.isRunning) return
         val files = offered()
-        withContext(environment.dispatcher) {
-            try {
-                files.forEach { environment.shelf.delete(it.path) }
-                core.accounts.forgetFiles(files.map { it.path }.toSet())
-            } catch (_: IOException) {
-                // Shown again below, with what is left.
-            }
-        }
+        val refused = withContext(environment.dispatcher) { delete(files.map { it.path }) }
         core.refreshShelf()
         refresh()
+        refused.firstOrNull()?.let { error ->
+            core.show { it.copy(undeleted = StoreWords.notRemoved(refused.size, error)) }
+        }
         if (core.current.former.count == 0) dismissNotice()
+    }
+
+    /** Deletes the books at these paths. Returns why those that are still there are. */
+    private fun delete(paths: List<String>): List<IOException> {
+        val refused = mutableMapOf<String, IOException>()
+        for (path in paths) {
+            try {
+                environment.shelf.delete(path)
+            } catch (error: IOException) {
+                if (File(environment.booksDirectory, path).exists()) refused[path] = error
+            }
+        }
+        try {
+            core.accounts.forgetFiles(paths.toSet() - refused.keys)
+        } catch (_: IOException) {
+            // A path that stays noted names no file any more, and such a one isn't offered.
+        }
+        return refused.values.toList()
     }
 
     private fun isNew(files: List<FormerFile>) = core.settings.tellsOfFormerFiles && files.isNotEmpty()

@@ -119,9 +119,9 @@ internal class LibraryAccount(
             onDisk { core.accounts.removeAll() }
             core.isListAnothers = false
             AccountOutcome.Done
-        } catch (_: IOException) {
+        } catch (error: IOException) {
             core.refreshShelf()
-            AccountOutcome.Refused(StoreWords.NOT_REMOVED)
+            AccountOutcome.Refused(StoreWords.notRemoved(error))
         }
     }
 

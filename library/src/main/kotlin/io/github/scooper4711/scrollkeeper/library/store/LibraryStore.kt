@@ -110,8 +110,11 @@ class LibraryStore(environment: LibraryEnvironment) {
     /** Takes a failed or interrupted download off the list. */
     fun dismissDownload(packageID: String) = parts.downloads.dismiss(packageID)
 
-    /** Deletes the book from this device. */
+    /** Deletes the book from this device. When that fails, `LibraryState.undeleted` says why. */
     fun deleteDownload(packageID: String) = parts.downloads.delete(packageID)
+
+    /** The user has read what wasn't deleted, and why. */
+    fun dismissUndeletedNotice() = act { core.show { it.copy(undeleted = UndeletedNotice()) } }
 
     /** The user has been where the earlier account's files can be removed: they aren't mentioned elsewhere any more. */
     fun dismissFormerNotice() = act { parts.former.dismissNotice() }
@@ -119,7 +122,7 @@ class LibraryStore(environment: LibraryEnvironment) {
     /** Counts the earlier account's files again, as the user is asked whether to delete them. */
     fun recountFormerFiles() = act { parts.former.recount() }
 
-    /** Deletes the books of `LibraryState.former`, and no others. */
+    /** Deletes the books of `LibraryState.former`, and no others. `LibraryState.undeleted` says what stayed. */
     fun removeFormerFiles() = act { parts.former.remove() }
 
     /**

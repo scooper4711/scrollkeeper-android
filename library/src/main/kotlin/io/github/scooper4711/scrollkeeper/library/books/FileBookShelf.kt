@@ -8,6 +8,7 @@ import io.github.scooper4711.scrollkeeper.library.stored.DownloadRecords
 import io.github.scooper4711.scrollkeeper.library.stored.FinishedFiles
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryRepository
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 
 /**
@@ -62,8 +63,16 @@ class FileBookShelf(private val root: File, private val repository: LibraryRepos
     }
 
     override fun deleteAll() {
-        repository.loadDownloads().downloads.values.forEach { deleteFiles(it.file) }
-        repository.updateDownloads { DownloadRecords() }
+        val refused = mutableMapOf<String, IOException>()
+        for ((id, record) in repository.loadDownloads().downloads) {
+            try {
+                deleteFiles(record.file)
+            } catch (error: IOException) {
+                refused[id] = error
+            }
+        }
+        repository.updateDownloads { records -> DownloadRecords(records.downloads.filterKeys { it in refused }) }
+        refused.values.firstOrNull()?.let { throw it }
     }
 
     private fun files(edition: Edition, records: DownloadRecords): List<File> {

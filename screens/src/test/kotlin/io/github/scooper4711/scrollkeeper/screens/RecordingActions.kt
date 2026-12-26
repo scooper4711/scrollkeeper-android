@@ -40,6 +40,7 @@ class RecordingActions : LibraryActions {
     override fun cancelAllDownloads() = note("cancelAll")
     override fun dismissDownload(packageID: String) = note("dismiss $packageID")
     override fun deleteDownload(packageID: String) = note("delete $packageID")
+    override fun dismissUndeletedNotice() = note("dismissUndeletedNotice")
     override fun acknowledgeBooksGoWithApp() = note("acknowledge")
     override fun checkForUpdates(titleID: String) = note("checkForUpdates $titleID")
     override fun addTag(tag: String, titleID: String) = note("addTag $tag $titleID")
