@@ -9,6 +9,7 @@ import io.github.scooper4711.scrollkeeper.library.store.AlsoRemoved
 import io.github.scooper4711.scrollkeeper.library.store.FormerFiles
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.store.SyncProgress
+import io.github.scooper4711.scrollkeeper.library.store.UndeletedNotice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -224,6 +225,15 @@ class LibraryBrowserTest {
         assertEquals("2 downloads (1 KB)", browser.accounts.value.formerFiles)
         browser.open(Page.Accounts)
         assertEquals(1, actions.calls.size)
+    }
+
+    @Test
+    fun `what couldn't be deleted is said, over whatever is open`() = browsing { browser ->
+        assertFalse(browser.undeleted.value.isShown)
+        browser.openTitle(SampleLibrary.MAP)
+        library.value = library.value.copy(undeleted = UndeletedNotice("The Download Wasn't Deleted", "Why."))
+        assertEquals("Why.", browser.undeleted.value.text)
+        assertIs<DetailsState.Shown>(browser.details.value)
     }
 
     @Test

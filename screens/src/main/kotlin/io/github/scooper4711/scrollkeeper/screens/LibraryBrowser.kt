@@ -6,6 +6,7 @@ import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.store.AccountOutcome
 import io.github.scooper4711.scrollkeeper.library.store.AlsoRemoved
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
+import io.github.scooper4711.scrollkeeper.library.store.UndeletedNotice
 import io.github.scooper4711.scrollkeeper.library.stored.LibraryView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -93,6 +94,9 @@ class LibraryBrowser(
     val accounts = library.map(AccountsState::of).shown(AccountsState())
     val settings = library.map { SettingsState.of(it, formats) }.shown(SettingsState())
     val unreadable = library.map(UnreadableNotice::of).shown(UnreadableNotice())
+
+    /** What the user asked to delete and is still there, with the reason. */
+    val undeleted = library.map { it.undeleted }.shown(UndeletedNotice())
 
     fun search(text: String) = mutableQuery.update { it.copy(searchText = text) }
 

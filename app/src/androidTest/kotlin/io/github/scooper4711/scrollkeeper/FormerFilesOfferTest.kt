@@ -11,6 +11,7 @@ import io.github.scooper4711.scrollkeeper.AppLaunch.waitForNoText
 import io.github.scooper4711.scrollkeeper.AppLaunch.waitForText
 import io.github.scooper4711.scrollkeeper.library.stored.FormerFile
 import io.github.scooper4711.scrollkeeper.ui.AccountsPage
+import io.github.scooper4711.scrollkeeper.ui.Notices
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -37,7 +38,10 @@ class FormerFilesOfferTest {
             FormerFile("First/One.pdf", 5), FormerFile("First/Two.pdf", 7), FormerFile("First/Changed.pdf", 3)
         )
         library.open()
-        compose.setContent { AccountsPage(library.browser) }
+        compose.setContent {
+            AccountsPage(library.browser)
+            Notices(library.browser)
+        }
         compose.waitForText(offer)
     }
 
@@ -69,6 +73,25 @@ class FormerFilesOfferTest {
 
         compose.waitForNoText(offer)
         assertEquals(setOf("First/Changed.pdf", "Mine.pdf"), library.files())
+    }
+
+    @Test
+    fun aFileThatCannotBeDeletedStaysAndTheReasonIsSaid() {
+        library.setLocked("First", isLocked = true)
+        try {
+            ask()
+            compose.onNodeWithText(AppLaunch.text(R.string.former_remove)).performClick()
+            compose.waitForText("Not Everything Was Removed")
+        } finally {
+            library.setLocked("First", isLocked = false)
+        }
+        compose.onNodeWithText("2 downloads are still on this device. Android didn't allow it.")
+            .assertExists()
+        assertEquals(everything, library.files())
+
+        compose.onNodeWithText(AppLaunch.text(R.string.ok)).performClick()
+        compose.waitForNoText("Not Everything Was Removed")
+        compose.waitForText(offer)
     }
 
     private fun ask() {

@@ -56,6 +56,8 @@ internal class SessionActions(private val session: LibrarySession) : LibraryActi
 
     override fun deleteDownload(packageID: String) = store.deleteDownload(packageID)
 
+    override fun dismissUndeletedNotice() = store.dismissUndeletedNotice()
+
     override fun acknowledgeBooksGoWithApp() = store.acknowledgeBooksGoWithApp()
 
     override fun checkForUpdates(titleID: String) = store.checkForUpdates(titleID)
