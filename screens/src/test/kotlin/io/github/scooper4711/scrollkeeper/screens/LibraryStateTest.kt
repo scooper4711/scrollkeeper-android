@@ -69,6 +69,14 @@ class LibraryStateTest {
     }
 
     @Test
+    fun `only a failure that is mended under Accounts leads there`() {
+        val refused = SyncProgress(failure = "Update your password.", leadsToAccounts = true)
+        assertEquals(listOf(true), StatusLine.of(LibraryState(sync = refused)).map { it.leadsToAccounts })
+        val again = refused.copy(isRunning = true)
+        assertEquals(listOf(false), StatusLine.of(LibraryState(sync = again)).map { it.leadsToAccounts })
+    }
+
+    @Test
     fun `nothing prints the account's address`() {
         val state = LibraryState(account = AccountState.SignedIn("player@example.com"))
         assertFalse("player" in state.toString())

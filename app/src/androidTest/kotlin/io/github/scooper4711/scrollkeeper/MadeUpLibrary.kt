@@ -42,6 +42,7 @@ internal class MadeUpLibrary : AutoCloseable {
     private val folder = File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "made-up-library")
     private val books = File(folder, "Books")
     private val account = Credentials("player@example.com", "made-up")
+    private val refusal = RefusalFile(File(folder, "refused"))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val environment: LibraryEnvironment
     private val session: LibrarySession
@@ -49,8 +50,7 @@ internal class MadeUpLibrary : AutoCloseable {
 
     init {
         folder.deleteRecursively()
-        val mark = RefusalFile(File(folder, "refused"))
-        val password = KeptPassword(InMemoryCredentialStore(account), mark)
+        val password = KeptPassword(InMemoryCredentialStore(account), refusal)
         environment = LibraryEnvironment(
             http = NoStore,
             provider = PaizoProvider(NoStore, password),
@@ -72,6 +72,9 @@ internal class MadeUpLibrary : AutoCloseable {
     fun open() = runBlocking { session.start(AskedBy.Background) }
 
     fun hasFile(path: String, text: String) = File(books, path).apply { parentFile?.mkdirs() }.writeText(text)
+
+    /** Paizo has refused the kept password in an earlier run of the app. */
+    fun hasRefusedPassword() = refusal.set()
 
     /** A file that the app has downloaded, for the package `id`. */
     fun hasDownload(id: String, path: String, text: String) {
