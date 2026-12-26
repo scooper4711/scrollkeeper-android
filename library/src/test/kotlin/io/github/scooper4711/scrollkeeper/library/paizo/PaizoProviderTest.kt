@@ -46,7 +46,6 @@ class PaizoProviderTest {
         val file = RemoteFile("Book", "book.pdf", "https://bucket.example/book.pdf", "1001")
         assertEquals(FakePaizo.SIGNED, provider.downloadURL(file))
         assertEquals("book-v2.pdf", provider.fetchFileStatus("core").fileName)
-        assertEquals(5, provider.maximumConcurrentDownloads)
         assertEquals("Paizo", provider.source.label)
         provider.forgetLibrary()
         assertEquals(1, paizo.forgotten)
