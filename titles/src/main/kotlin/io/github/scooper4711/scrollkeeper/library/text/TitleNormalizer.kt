@@ -2,8 +2,12 @@ package io.github.scooper4711.scrollkeeper.library.text
 
 import io.github.scooper4711.scrollkeeper.library.models.EditionKind
 
-/** Reduces entitlement names to the product title they belong to. */
-internal object TitleNormalizer {
+/**
+ * Reduces entitlement names to the product title they belong to.
+ *
+ * Public only for the rule cases in the test fixtures of `library`.
+ */
+object TitleNormalizer {
     private val leadingSKU = TextPattern("""^\s*PZO[A-Z0-9-]+E?\s+(-\s+)?""")
     private val litePattern = TextPattern("""\blite\b""")
     private val perChapterPattern = TextPattern("""file[\s-]*per[\s-]*cha\w+""")

@@ -5,8 +5,12 @@ import io.github.scooper4711.scrollkeeper.library.text.TitleNormalizer
 import io.github.scooper4711.scrollkeeper.library.text.trimmedSpaces
 import io.github.scooper4711.scrollkeeper.library.text.wholeNumber
 
-/** Reads the character levels an adventure is written for from its summary. */
-internal object LevelRangeParser {
+/**
+ * Reads the character levels an adventure is written for from its summary.
+ *
+ * Public only for the rule cases in the test fixtures of `library`.
+ */
+object LevelRangeParser {
     private const val HIGHEST_LEVEL = 25
     private const val ORDINAL = """(\d{1,2})(?:st|nd|rd|th)?"""
     private val rangePatterns = listOf(

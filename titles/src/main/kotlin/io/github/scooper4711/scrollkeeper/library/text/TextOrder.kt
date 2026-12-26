@@ -37,7 +37,7 @@ object TextOrder : Comparator<String> {
     override fun compare(first: String, second: String): Int = Key(first).compareTo(Key(second))
 
     /** A text ready to be compared many times: folding it is the costly part, and a long list compares each often. */
-    internal class Key(private val text: String) : Comparable<Key> {
+    class Key(private val text: String) : Comparable<Key> {
         private val parts = partsOf(text)
 
         override fun compareTo(other: Key): Int {
