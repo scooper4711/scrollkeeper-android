@@ -53,7 +53,7 @@ internal class LibraryAccount(
         core.show { it.copy(account = AccountState.SignedIn(email)) }
         if (!password.isRefused) return
         val refusal = PaizoError.KeptPasswordRefused().message.orEmpty()
-        core.show { it.copy(sync = it.sync.copy(failure = refusal)) }
+        core.show { it.copy(sync = it.sync.copy(failure = refusal, leadsToAccounts = true)) }
     }
 
     /**
@@ -149,7 +149,10 @@ internal class LibraryAccount(
             val otherwise = if (error is IOException) StoreWords.NOT_KEPT else StoreWords.SIGN_IN
             return AccountOutcome.Refused(StoreWords.text(error, otherwise))
         }
-        core.show { it.copy(account = AccountState.SignedIn(account.email), sync = it.sync.copy(failure = "")) }
+        core.show {
+            val sync = it.sync.copy(failure = "", leadsToAccounts = false)
+            it.copy(account = AccountState.SignedIn(account.email), sync = sync)
+        }
         if (replaces) {
             work.stop()
             replaceLibrary(owner)

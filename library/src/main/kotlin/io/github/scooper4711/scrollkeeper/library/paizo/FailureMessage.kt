@@ -28,6 +28,10 @@ object FailureMessage {
         else -> error.message.orEmpty()
     }
 
+    /** True when what the user can do about it is under Accounts. */
+    fun leadsToAccounts(error: Throwable): Boolean =
+        error is PaizoError.KeptPasswordRefused || error is PaizoError.CredentialsMissing
+
     /** True when Paizo's pages or answers no longer look the way Scrollkeeper reads them. */
     fun isSiteChange(error: Throwable): Boolean = when (error) {
         is PayloadError, is PaizoError.UnexpectedResponse -> true

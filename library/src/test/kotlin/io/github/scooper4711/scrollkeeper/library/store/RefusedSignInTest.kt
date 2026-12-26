@@ -68,6 +68,7 @@ class RefusedSignInTest {
         val store = started(harness)
 
         assertEquals(refusal, store.state.value.sync.failure)
+        assertTrue(store.state.value.sync.leadsToAccounts)
         assertEquals(1, harness.signIns())
         assertEquals(0, File(temporary, "paizo-account.refused").length())
         assertTrue(harness.refusal.isSet)
@@ -83,13 +84,16 @@ class RefusedSignInTest {
     fun `a launch with a known library says that the password was refused`() = runTest {
         val harness = harnessWithLibrary()
         for (by in listOf(AskedBy.User, AskedBy.Background)) {
-            assertEquals(refusal, started(harness, by).state.value.sync.failure)
+            val sync = started(harness, by).state.value.sync
+            assertEquals(refusal, sync.failure)
+            assertTrue(sync.leadsToAccounts)
         }
 
         harness.paizo.installSignedInStore()
         val store = started(harness)
         assertEquals(AccountOutcome.Done, store.signIn(FakePaizo.EMAIL, FakePaizo.PASSWORD))
         assertEquals("", store.state.value.sync.failure)
+        assertFalse(store.state.value.sync.leadsToAccounts)
     }
 
     @Test
@@ -183,6 +187,7 @@ class RefusedSignInTest {
                 assertEquals(before + 3 + asked, harness.signIns())
             }
             assertEquals("Signing in failed: Paizo did not answer. Try again later.", store.state.value.sync.failure)
+            assertFalse(store.state.value.sync.leadsToAccounts)
             assertFalse(harness.refusal.isSet)
         }
     }
