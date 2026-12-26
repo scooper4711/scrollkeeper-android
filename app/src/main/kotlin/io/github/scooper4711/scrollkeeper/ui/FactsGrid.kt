@@ -87,7 +87,11 @@ private fun FactRow(
 private fun <T> Choices(name: String, menu: ChoiceMenu<T>, modifier: Modifier = Modifier, onChoose: (T) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier) {
-        TextButton(onClick = { isOpen = true }, Modifier.semantics { contentDescription = "$name, ${menu.chosen}" }) {
+        TextButton(
+            onClick = { isOpen = true }, Modifier.semantics { contentDescription = "$name, ${menu.chosen}" },
+            // Large text takes several lines, whose first letters a pill's round ends would cut off.
+            shape = MaterialTheme.shapes.small,
+        ) {
             Text(menu.chosen, Modifier.weight(1f, fill = false))
             Icon(Icons.Default.ArrowDropDown, contentDescription = null, Modifier.padding(start = 4.dp))
         }
