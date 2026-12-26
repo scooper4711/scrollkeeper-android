@@ -85,6 +85,8 @@ data class SyncProgress(
     val total: Int = 0,
     /** Why the last sync stopped early; empty when it did not. */
     val failure: String = "",
+    /** True when what the user can do about the failure is under Accounts. */
+    val leadsToAccounts: Boolean = false,
     /** A refresh checks pages until one holds nothing new, so it can't tell how far it has to go. */
     val isRefresh: Boolean = false,
     val pagesChecked: Int = 0,

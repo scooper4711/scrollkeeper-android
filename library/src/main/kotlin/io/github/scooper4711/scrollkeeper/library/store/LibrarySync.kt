@@ -2,6 +2,7 @@ package io.github.scooper4711.scrollkeeper.library.store
 
 import io.github.scooper4711.scrollkeeper.library.models.Entitlement
 import io.github.scooper4711.scrollkeeper.library.paizo.CatalogSynchronizer
+import io.github.scooper4711.scrollkeeper.library.paizo.FailureMessage
 import io.github.scooper4711.scrollkeeper.library.paizo.SyncPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -71,6 +72,7 @@ internal class LibrarySync(
         // Atomic: a sync that is stopped before it has begun still ends as one, and shows that it has.
         job = core.scope.launch(start = CoroutineStart.ATOMIC) {
             var failure = ""
+            var leadsToAccounts = false
             var isComplete = false
             try {
                 work()
@@ -79,8 +81,12 @@ internal class LibrarySync(
                 // Stopped by the user or by a sign-out: no failure to tell.
             } catch (error: Exception) {
                 failure = StoreWords.text(error, StoreWords.SYNC)
+                leadsToAccounts = FailureMessage.leadsToAccounts(error)
             }
-            finish(failure)
+            core.show {
+                it.copy(sync = it.sync.copy(isRunning = false, failure = failure, leadsToAccounts = leadsToAccounts))
+            }
+            save()
             if (isComplete) followers.afterCompleteSync()
         }
     }
@@ -90,8 +96,7 @@ internal class LibrarySync(
      * from claiming too much if the app ends in between: "known" after the catalog it speaks of, "not known" before
      * the catalog that may have a gap. The mark of `noteGap` may still wait here, behind another file.
      */
-    private fun finish(failure: String) {
-        core.show { it.copy(sync = it.sync.copy(isRunning = false, failure = failure)) }
+    private fun save() {
         val saves = listOf(core::saveEntitlements, core::saveSettings)
         (if (core.isKnownToTheEnd) saves else saves.reversed()).forEach { it() }
     }

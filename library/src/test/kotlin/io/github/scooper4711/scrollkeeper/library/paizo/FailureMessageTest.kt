@@ -70,14 +70,23 @@ class FailureMessageTest {
     }
 
     @Test
+    fun `a refused or missing account leads to the accounts, and nothing else does`() {
+        val mended = listOf(PaizoError.KeptPasswordRefused(), PaizoError.CredentialsMissing())
+        val others = listOf(
+            PaizoError.SignInUnanswered(), PaizoError.TokenExpired(), HttpStatusError("Signing in", 503), Exception()
+        )
+        assertEquals(mended, (mended + others).filter(FailureMessage::leadsToAccounts))
+    }
+
+    @Test
     fun `other failures keep their own words`() {
         val sentences = mapOf(
             PaizoError.CredentialsMissing() to
-                "Signing in failed: no Paizo account is set up. Add your account in Settings.",
+                "Signing in failed: no Paizo account is set up. Add your account under Accounts.",
             PaizoError.of(KeptPasswordError.Unanswered()) to
                 "Signing in failed: Paizo did not answer. Try again later.",
             PaizoError.of(KeptPasswordError.NoAccount()) to
-                "Signing in failed: no Paizo account is set up. Add your account in Settings.",
+                "Signing in failed: no Paizo account is set up. Add your account under Accounts.",
             PaizoError.SignInRejected() to "Signing in failed: Paizo did not accept the email and password.",
             PaizoError.TokenExpired() to
                 "Loading the library failed: the Paizo session expired and could not be renewed.",

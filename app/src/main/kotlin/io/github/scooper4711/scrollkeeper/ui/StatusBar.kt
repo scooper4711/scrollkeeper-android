@@ -25,12 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.scrollkeeper.R
+import io.github.scooper4711.scrollkeeper.screens.EmptyAction
 import io.github.scooper4711.scrollkeeper.screens.Progress
 import io.github.scooper4711.scrollkeeper.screens.StatusLine
 
 /** The sync and the artwork while they run, or why the sync failed (`SyncStatusBar`). Nothing otherwise. */
 @Composable
-internal fun StatusBar(lines: List<StatusLine>, onStop: () -> Unit) {
+internal fun StatusBar(lines: List<StatusLine>, onStop: () -> Unit, onOpenAccounts: () -> Unit) {
     if (lines.isEmpty()) return
     Surface(tonalElevation = 3.dp) {
         Column(
@@ -38,13 +39,13 @@ internal fun StatusBar(lines: List<StatusLine>, onStop: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            lines.forEach { StatusRow(it, onStop) }
+            lines.forEach { StatusRow(it, onStop, onOpenAccounts) }
         }
     }
 }
 
 @Composable
-private fun StatusRow(line: StatusLine, onStop: () -> Unit) {
+private fun StatusRow(line: StatusLine, onStop: () -> Unit, onOpenAccounts: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (line.isFailure) {
             Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
@@ -55,6 +56,10 @@ private fun StatusRow(line: StatusLine, onStop: () -> Unit) {
                 color = if (line.isFailure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
             ProgressLine(line.progress)
+            // Below the text: beside it, large text would have no room left on a phone.
+            if (line.leadsToAccounts) {
+                TextButton(onOpenAccounts, Modifier.align(Alignment.End)) { Text(EmptyAction.OpenAccounts.label) }
+            }
         }
         if (line.canStop) TextButton(onClick = onStop) { Text(stringResource(R.string.stop)) }
     }

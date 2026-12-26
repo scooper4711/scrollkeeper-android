@@ -8,7 +8,7 @@ import io.github.scooper4711.tabletopkit.accounts.KeptPasswordError
  */
 sealed class PaizoError(message: String) : Exception(message) {
     class CredentialsMissing :
-        PaizoError("Signing in failed: no Paizo account is set up. Add your account in Settings.")
+        PaizoError("Signing in failed: no Paizo account is set up. Add your account under Accounts.")
 
     class SignInRejected : PaizoError("Signing in failed: Paizo did not accept the email and password.")
 

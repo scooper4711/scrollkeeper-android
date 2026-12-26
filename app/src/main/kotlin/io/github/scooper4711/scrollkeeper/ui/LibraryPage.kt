@@ -79,7 +79,7 @@ private fun RowScope.LibraryColumn(browser: LibraryBrowser, position: CatalogPos
                 Banners(browser, frame)
             }
         },
-        bottomBar = { StatusBar(frame.status, browser.actions::stopLoading) },
+        bottomBar = { StatusBar(frame.status, browser.actions::stopLoading) { browser.open(Page.Accounts) } },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical),
     ) { padding -> CatalogUnderHeader(browser, frame, position, padding) }
 }
