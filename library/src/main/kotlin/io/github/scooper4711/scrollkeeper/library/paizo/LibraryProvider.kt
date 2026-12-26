@@ -14,9 +14,6 @@ import io.github.scooper4711.tabletopkit.http.HttpClient
 interface LibraryProvider : FileStatusLookup {
     val source: LibrarySource
 
-    /** At most this many of the source's downloads run at once, within the app's overall limit. */
-    val maximumConcurrentDownloads: Int
-
     /**
      * Checks the account with the source in a session of its own, so that a session already signed in can't pass it
      * (Update Password). The working session stays as it is, whatever the answer. Throws when the source refuses the
@@ -56,8 +53,6 @@ class PaizoProvider(
 
     override val source = LibrarySource.Paizo
 
-    override val maximumConcurrentDownloads = MAXIMUM_CONCURRENT_DOWNLOADS
-
     /**
      * Sends the account once, whatever comes of it, and with no cookies: Paizo might take the working session's
      * cookies for a sign-in whatever password was sent.
@@ -80,8 +75,4 @@ class PaizoProvider(
     override suspend fun downloadURL(file: RemoteFile): String = catalog.signedDownloadURL(file)
 
     override suspend fun fetchFileStatus(packageID: String): FileStatus = catalog.fetchFileStatus(packageID)
-
-    private companion object {
-        const val MAXIMUM_CONCURRENT_DOWNLOADS = 5
-    }
 }
