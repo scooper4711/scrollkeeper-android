@@ -15,7 +15,12 @@ import java.io.FileNotFoundException
 
 /**
  * Scrollkeeper's place in Android's file picker, read only. Another app reads the downloaded books only after the user
- * has chosen a file or a folder for it there. What is offered is [OfferedBooks]' to say; the demo's books never are.
+ * has chosen a file or a folder for it there. What is offered is [OfferedBooks]' to say: always the real books, also
+ * signed out, and never the demo's, also while the demo is on.
+ *
+ * It only looks: it writes nothing, asks nobody and doesn't load the library. Android makes it at every start of the
+ * process, so making it costs nothing. **Its name, the root's ID and the form of the IDs never change:** other apps,
+ * Field Guide first, keep them. `OfferedBooksTest` and `BooksPlaceTest` pin them.
  */
 class BooksPlace : DocumentsProvider() {
     private val books by lazy { OfferedBooks(AppFolders(requireNotNull(context).filesDir).books) }

@@ -2,6 +2,7 @@ package io.github.scooper4711.scrollkeeper.library.books
 
 import io.github.scooper4711.scrollkeeper.library.stored.FinishedFiles
 import java.io.File
+import java.nio.file.Files
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,6 +77,14 @@ class OfferedBooksTest {
             File(root, "Lantern Keep").path,
         )
         for (id in outside) assertNull(books.find(id), id)
+    }
+
+    @Test
+    fun aLinkThatLeadsOutIsNotFollowed() {
+        Files.createSymbolicLink(File(root, "Way out").toPath(), File(temporary, "Library").toPath())
+        assertNull(books.find("books/Way out"))
+        assertNull(books.find("books/Way out/downloads.json"))
+        assertEquals(listOf("books/Lantern Keep"), ids("books"))
     }
 
     @Test

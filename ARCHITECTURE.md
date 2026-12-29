@@ -259,10 +259,11 @@ The link isn't stored: a download that goes on later asks for a new one.
 - **Tags and choices that can't be read are never written over.**
 - **A kept password goes out only through the kit's `KeptPassword`,** which stops after a refusal.
 - **A book is recorded only once it is whole and in its place.**
+- **What another app may read is `OfferedBooks`' to say:** finished downloads, read only. The IDs it gives and the name of `BooksPlace` never change, since other apps keep them with the user's permission.
 
 ## What is stored where
 
-Nobody but this app reads its files. An older version of it may, after a downgrade.
+Nobody but this app reads its files, except the books: another app reads those once the user has chosen them for it in Android's file picker. An older version of this app may read them all, after a downgrade.
 
 In `Library/`, in the app's own files folder:
 
@@ -295,8 +296,8 @@ Elsewhere:
 ## How it differs from the Apple app
 
 - **Paizo only.** The Apple app also reads DriveThruRPG.
-- **No Sharing.** On Apple's devices the toolkit's apps read Scrollkeeper's list and downloads from a shared folder. Android gives each app a folder of its own, so a book is handed over one at a time.
-- **The app has a record of its downloads.** The Apple app keeps none and looks for the file where it belongs, since on a Mac a person may move or delete it. Nobody else reaches this app's folder, so `downloads.json` says what is there.
+- **A place in the file picker instead of a shared folder.** On Apple's devices the toolkit's apps read Scrollkeeper's list and downloads from a folder they share. Android gives each app a folder of its own, so the user chooses Scrollkeeper's books for an app once, in the file picker. The list of titles isn't offered.
+- **The app has a record of its downloads.** The Apple app keeps none and looks for the file where it belongs, since on a Mac a person may move or delete it. Nobody else can change this app's folder, so `downloads.json` says what is there.
 - **The store has a lane of its own.** On Apple its state is on the main thread and only the saving runs behind it. Here all of it runs beside the main thread.
 - **Downloads are a job of Android's,** which would otherwise stop them soon after the screen goes dark.
 - **Titles is a module,** so the compiler keeps it from reaching a store or a file. In the Apple app it is a group within the library.

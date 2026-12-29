@@ -17,8 +17,9 @@ data class OfferedBook(val id: String, val file: File) {
  * What another app may read once the user has chosen it in Android's file picker: the finished downloads below `root`,
  * by title. A partial download and an archive being unpacked are neither listed nor found by their ID.
  *
- * An ID is [ROOT] and the path below it. Other apps keep it, with the user's permission, so its form never changes. A
- * book stays where it was first downloaded, so a title that Paizo renames keeps its IDs.
+ * An ID is [ROOT] and the path below it. Other apps keep it, with the user's permission: its form is a contract with
+ * them, and never changes. A book stays where it was first downloaded, so a title that Paizo renames keeps its IDs. An
+ * ID comes from another app, so it is never trusted as a path.
  */
 class OfferedBooks(private val root: File) {
     /** The folder or file of `id`, when there is one to offer. The root is always there, also before any download. */
@@ -26,7 +27,7 @@ class OfferedBooks(private val root: File) {
         if (id == ROOT) return OfferedBook(ROOT, root)
         val path = id.removePrefix("$ROOT/")
         if (path == id || !DownloadRecord.staysInside(path) || path.split('/').any { it.startsWith(".") }) return null
-        return OfferedBook(id, File(root, path)).takeIf(::isFinished)
+        return OfferedBook(id, File(root, path)).takeIf { isBelowRoot(it.file) && isFinished(it) }
     }
 
     /** What is right below the folder of `id`, by name. */
@@ -37,6 +38,9 @@ class OfferedBooks(private val root: File) {
 
     /** Whether `id` is somewhere below the folder of `parent`. */
     fun isInside(parent: String, id: String): Boolean = id.startsWith("$parent/") && find(id) != null
+
+    /** Where the file really is, whatever links lead to it. */
+    private fun isBelowRoot(file: File) = file.canonicalFile.startsWith(root.canonicalFile)
 
     /** A folder counts when there is a finished file in it. */
     private fun isFinished(book: OfferedBook) = FinishedFiles.under(book.file).isNotEmpty()
