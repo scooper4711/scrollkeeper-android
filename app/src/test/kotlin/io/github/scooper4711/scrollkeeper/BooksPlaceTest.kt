@@ -20,7 +20,9 @@ class BooksPlaceTest {
 
     @Test
     fun onlyAndroidMayAskItDirectly() {
-        assertEquals("android.permission.MANAGE_DOCUMENTS", place.getAttribute("android:permission"))
+        for (permission in listOf("readPermission", "writePermission")) {
+            assertEquals("android.permission.MANAGE_DOCUMENTS", place.getAttribute("android:$permission"), permission)
+        }
         assertEquals("true", place.getAttribute("android:grantUriPermissions"))
     }
 }
