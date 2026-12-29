@@ -1,0 +1,48 @@
+package io.github.scooper4711.scrollkeeper.library.books
+
+import io.github.scooper4711.scrollkeeper.library.stored.DownloadRecord
+import io.github.scooper4711.scrollkeeper.library.stored.FinishedFiles
+import java.io.File
+
+/** A folder or a finished file of the books folder, as another app sees it. */
+data class OfferedBook(val id: String, val file: File) {
+    val isFolder: Boolean get() = file.isDirectory
+    val bytes: Long get() = file.length()
+
+    /** When it was last changed, in milliseconds since 1970. */
+    val changed: Long get() = file.lastModified()
+}
+
+/**
+ * What another app may read once the user has chosen it in Android's file picker: the finished downloads below `root`,
+ * by title. A partial download and an archive being unpacked are neither listed nor found by their ID.
+ *
+ * An ID is [ROOT] and the path below it. Other apps keep it, with the user's permission, so its form never changes. A
+ * book stays where it was first downloaded, so a title that Paizo renames keeps its IDs.
+ */
+class OfferedBooks(private val root: File) {
+    /** The folder or file of `id`, when there is one to offer. The root is always there, also before any download. */
+    fun find(id: String): OfferedBook? {
+        if (id == ROOT) return OfferedBook(ROOT, root)
+        val path = id.removePrefix("$ROOT/")
+        if (path == id || !DownloadRecord.staysInside(path) || path.split('/').any { it.startsWith(".") }) return null
+        return OfferedBook(id, File(root, path)).takeIf(::isFinished)
+    }
+
+    /** What is right below the folder of `id`, by name. */
+    fun inside(id: String): List<OfferedBook> {
+        val folder = find(id) ?: return emptyList()
+        return folder.file.list().orEmpty().sorted().mapNotNull { find("$id/$it") }
+    }
+
+    /** Whether `id` is somewhere below the folder of `parent`. */
+    fun isInside(parent: String, id: String): Boolean = id.startsWith("$parent/") && find(id) != null
+
+    /** A folder counts when there is a finished file in it. */
+    private fun isFinished(book: OfferedBook) = FinishedFiles.under(book.file).isNotEmpty()
+
+    companion object {
+        /** The books folder's own ID. It never changes: every permission a user gave names it. */
+        const val ROOT = "books"
+    }
+}

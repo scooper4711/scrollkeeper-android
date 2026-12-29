@@ -1,0 +1,26 @@
+package io.github.scooper4711.scrollkeeper
+
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.w3c.dom.Element
+
+/** What other apps' permissions hold on to, and what keeps an app out until the user lets it in. */
+class BooksPlaceTest {
+    private val place = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(File("src/main/AndroidManifest.xml")).getElementsByTagName("provider")
+        .let { all -> (0 until all.length).map { all.item(it) as Element } }
+        .single { it.getAttribute("android:name") == ".files.BooksPlace" }
+
+    @Test
+    fun itsNameNeverChanges() {
+        assertEquals("\${applicationId}.documents", place.getAttribute("android:authorities"))
+    }
+
+    @Test
+    fun onlyAndroidMayAskItDirectly() {
+        assertEquals("android.permission.MANAGE_DOCUMENTS", place.getAttribute("android:permission"))
+        assertEquals("true", place.getAttribute("android:grantUriPermissions"))
+    }
+}

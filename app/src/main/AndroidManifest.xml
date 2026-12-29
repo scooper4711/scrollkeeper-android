@@ -36,6 +36,19 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Scrollkeeper's place in the file picker, read only. Only Android itself holds this permission, so an app
+             gets nothing here until the user chooses it there. Its name never changes: every such choice holds it. -->
+        <provider
+            android:name=".files.BooksPlace"
+            android:authorities="${applicationId}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
 
 </manifest>
