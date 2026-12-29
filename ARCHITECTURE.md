@@ -102,15 +102,15 @@ flowchart TB
     storage --> titles
 ```
 
-| Subsystem | Responsible for | Not for | Code |
+| Subsystem | Responsible for | Not for | Module |
 | --- | --- | --- | --- |
-| Titles | What a title is; grouping, sorting, searching | Network, files | module `titles`, `library/query` |
-| Stores | Signing in, listing, download links, product details, covers | Deciding when to ask | `library/paizo` |
-| Storage | The JSON files; where a book belongs, unpacking an archive | Deciding what to save | `library/stored`, `library/books` |
-| Library | What is shown; the account, syncs, downloads, tags, choices | How Paizo answers, how a title is sorted | `library/store`, `library/downloads`, `library/checks` |
-| Demo | An invented library, answered inside the app | Anything real | `library/demo` |
-| Device | What only Android can do: the download job and its notification, fetching a file, the network's state, free space | Which file is next | module `device` |
-| Screens | What each screen shows, drawing it, handing a book to another app | Any decision about the library | module `screens`, `app` |
+| Titles | What a title is; grouping, sorting, searching | Network, files | `titles`; `library`: `query` |
+| Stores | Signing in, listing, download links, product details, covers | Deciding when to ask | `library`: `paizo` |
+| Storage | The JSON files; where a book belongs, unpacking an archive | Deciding what to save | `library`: `stored`, `books` |
+| Library | What is shown; the account, syncs, downloads, tags, choices | How Paizo answers, how a title is sorted | `library`: `store`, `downloads`, `checks` |
+| Demo | An invented library, answered inside the app | Anything real | `library`: `demo` |
+| Device | What only Android can do: the download job and its notification, fetching a file, the network's state, free space | Which file is next | `device` |
+| Screens | What each screen shows, drawing it, handing a book to another app | Any decision about the library | `screens`, `app` |
 
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |
@@ -195,11 +195,11 @@ flowchart TB
 
     compose --> browser
     browser --> actions
-    session -->|"is a"| actions
+    actions --> session
     session --> store
 ```
 
-`SessionActions` passes each action to the library that is shown just then: the user's own or the demo.
+`LibraryActions` is an interface, so `screens` doesn't have to know the app. `SessionActions` stands behind it and passes each action to the library that is shown just then: the user's own or the demo.
 
 ## How data moves
 
@@ -298,8 +298,9 @@ Elsewhere:
 
 - **Paizo only.** The Apple app also reads DriveThruRPG.
 - **No Sharing.** On Apple's devices the toolkit's apps read Scrollkeeper's list and downloads from a shared folder. Android gives each app a folder of its own, so a book is handed over one at a time.
-- **The app has a record of its downloads.** The Apple app looks for the file where it belongs. Here `downloads.json` says, so a book that is only half in place never counts.
-- **The store has a lane of its own.** On Apple it runs on the main thread. Here saving would hold up the screen.
+- **The app has a record of its downloads.** The Apple app keeps none and looks for the file where it belongs, since on a Mac a person may move or delete it. Nobody else reaches this app's folder, so `downloads.json` says what is there.
+- **The store has a lane of its own.** On Apple its state is on the main thread and only the saving runs behind it. Here all of it runs beside the main thread.
 - **Downloads are a job of Android's,** which would otherwise stop them soon after the screen goes dark.
-- **Titles and Screens are modules.** Each can then be tested without a device, and the compiler keeps Titles from reaching a store or a file.
+- **Titles is a module,** so the compiler keeps it from reaching a store or a file. In the Apple app it is a group within the library.
+- **What a screen shows is apart from its drawing,** in the module `screens`, so it can be tested without a device.
 - **The password is in a sealed file,** since Android has no Keychain.
