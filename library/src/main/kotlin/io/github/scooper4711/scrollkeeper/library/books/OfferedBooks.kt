@@ -6,7 +6,8 @@ import java.io.File
 
 /** A folder or a finished file of the books folder, as another app sees it. */
 data class OfferedBook(val id: String, val file: File) {
-    val isFolder: Boolean get() = file.isDirectory
+    /** The root is a folder also before the first download makes it one. */
+    val isFolder: Boolean get() = id == OfferedBooks.ROOT || file.isDirectory
     val bytes: Long get() = file.length()
 
     /** When it was last changed, in milliseconds since 1970. */

@@ -7,6 +7,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
@@ -101,7 +102,9 @@ class OfferedBooksTest {
     @Test
     fun theRootIsThereBeforeAnyDownload() {
         val empty = OfferedBooks(File(temporary, "Nothing yet"))
-        assertEquals("books", empty.find("books")?.id)
+        val place = assertNotNull(empty.find("books"))
+        assertEquals("books", place.id)
+        assertTrue(place.isFolder, "a user may choose the folder first and download later")
         assertEquals(emptyList(), empty.inside("books"))
     }
 }
