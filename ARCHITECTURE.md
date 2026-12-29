@@ -11,15 +11,13 @@ Scrollkeeper lists the PDFs a person has bought from Paizo, sorts them, and down
 The app and what is outside it. **An arrow means "asks".**
 
 ```mermaid
-flowchart TB
-    user["User"]
+flowchart LR
     app["Scrollkeeper"]
     paizo["Paizo"]
     files["App's own files"]
     job["Android's job service"]
     others["PDF viewer, other apps"]
 
-    user --> app
     app -->|"list, details, downloads"| paizo
     app --> files
     app -->|"keep downloading"| job
@@ -131,7 +129,7 @@ flowchart TB
 `LibraryStore` passes each request to the part that does it. **An arrow means "calls".**
 
 ```mermaid
-flowchart TB
+flowchart LR
     store["LibraryStore"]
     account["LibraryAccount"]
     sync["LibrarySync"]
