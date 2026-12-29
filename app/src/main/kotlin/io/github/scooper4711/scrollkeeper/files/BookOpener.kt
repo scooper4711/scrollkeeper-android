@@ -39,11 +39,13 @@ class BookOpener(private val context: Context) {
         false
     }
 
-    private fun typeOf(book: File): String =
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(book.extension.lowercase()) ?: ANY_FILE
-
     private companion object {
         const val AUTHORITY = ".books"
-        const val ANY_FILE = "application/octet-stream"
     }
 }
+
+/** What kind of file Android takes the book for, by its extension. */
+internal fun typeOf(book: File): String =
+    MimeTypeMap.getSingleton().getMimeTypeFromExtension(book.extension.lowercase()) ?: ANY_FILE
+
+private const val ANY_FILE = "application/octet-stream"
