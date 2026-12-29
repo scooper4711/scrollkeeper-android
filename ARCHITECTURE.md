@@ -14,14 +14,14 @@ The app and what is outside it. **An arrow means "asks".**
 flowchart LR
     app["Scrollkeeper"]
     paizo["Paizo"]
-    files["App's own files"]
     job["Android's job service"]
     others["PDF viewer, other apps"]
+    files["App's own files"]
 
     app -->|"list, details, downloads"| paizo
-    app --> files
     app -->|"keep downloading"| job
     app -->|"open or share a book"| others
+    app --> files
 ```
 
 Another app gets only the one book the user hands it. Unlike on Apple's devices, no Tableside Toolkit app reads the library from here. What the Android apps do share is in the kit's [COOPERATION.md](https://github.com/scooper4711/tabletop-kit/blob/main/COOPERATION.md#the-android-apps).
