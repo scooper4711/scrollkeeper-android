@@ -4,6 +4,7 @@ import io.github.scooper4711.scrollkeeper.library.models.LibraryTitle
 import io.github.scooper4711.scrollkeeper.library.query.LibraryDownloads
 import io.github.scooper4711.scrollkeeper.library.query.LibraryFacets
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
+import io.github.scooper4711.scrollkeeper.library.rules.SharedBeginnings
 import io.github.scooper4711.scrollkeeper.library.store.BookOnDevice
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 
@@ -50,6 +51,9 @@ internal class ArrangedTitles(
     val facets: LibraryFacets,
     val source: CatalogSource
 ) {
+    /** Of the whole library, not of what a search leaves. */
+    val beginnings = SharedBeginnings(titles.map { it.title })
+
     companion object {
         val none = CatalogSource.of(LibraryState()).arranged()
     }

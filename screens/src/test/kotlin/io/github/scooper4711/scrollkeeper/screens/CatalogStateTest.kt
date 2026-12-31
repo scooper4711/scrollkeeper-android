@@ -10,6 +10,7 @@ import io.github.scooper4711.scrollkeeper.library.query.LibraryScope
 import io.github.scooper4711.scrollkeeper.library.query.LibrarySort
 import io.github.scooper4711.scrollkeeper.library.query.SortDirection
 import io.github.scooper4711.scrollkeeper.library.query.SortKey
+import io.github.scooper4711.scrollkeeper.library.rules.TitleParts
 import io.github.scooper4711.scrollkeeper.library.store.LibraryState
 import io.github.scooper4711.scrollkeeper.library.store.SyncProgress
 import kotlin.test.Test
@@ -62,6 +63,20 @@ class CatalogStateTest {
         val found = assertIs<CatalogState.Titles>(shown(library, query))
         assertEquals(listOf(SampleLibrary.ADVENTURE), found.cells.map { it.id })
         assertEquals(Arrangement(query, byTitle), found.arrangement)
+    }
+
+    @Test
+    fun aTitleLooksTheSameDuringASearch() {
+        val maps = listOf("Cellar", "Harbor", "Mill", "Tower", "Bridge").map {
+            SampleLibrary.entitlement("map-$it", "Atlas Flip-Mat: $it", "MADEUP-$it")
+        }
+        val library = SampleLibrary.library(SampleLibrary.titles(entitlements = SampleLibrary.entitlements + maps))
+        val all = assertIs<CatalogState.Titles>(shown(library)).cells.associate { it.title to it.parts }
+        assertEquals(TitleParts("Atlas Flip-Mat", "Mill"), all["Atlas Flip-Mat: Mill"])
+        assertEquals(1, all.values.count { it.rest == "Pathfinder Bounty #7: Sample Errand" })
+        val found = assertIs<CatalogState.Titles>(shown(library, LibraryQuery(searchText = "mill"))).cells.single()
+        assertEquals("Atlas Flip-Mat: Mill", found.title)
+        assertEquals(TitleParts("Atlas Flip-Mat", "Mill"), found.parts)
     }
 
     @Test
