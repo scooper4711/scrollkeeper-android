@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.scrollkeeper.R
@@ -50,7 +52,12 @@ internal fun CoverCell(cell: TitleCell, isSelected: Boolean, onOpen: () -> Unit)
     }
 }
 
-/** A title as a row of the list (`TitleRow`). What is downloaded stands there in words, not only as a mark. */
+/**
+ * A title as a row of the list (`TitleRow`). What is downloaded stands there in words, not only as a mark.
+ *
+ * A beginning that many titles share stands small above the rest, and TalkBack reads the whole title in one go. The
+ * Apple app gives a title two lines; here it has as many as it needs, so that nothing is cut off.
+ */
 @Composable
 internal fun TitleRow(cell: TitleCell, isSelected: Boolean, onOpen: () -> Unit) {
     Row(
@@ -60,7 +67,11 @@ internal fun TitleRow(cell: TitleCell, isSelected: Boolean, onOpen: () -> Unit) 
     ) {
         CoverImage(cell.cover, height = 56.dp, Modifier.width(44.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(cell.title, style = MaterialTheme.typography.bodyLarge)
+            if (cell.parts.beginning.isNotEmpty()) Note(cell.parts.beginning, Modifier.clearAndSetSemantics {})
+            Text(
+                cell.parts.rest, Modifier.clearAndSetSemantics { text = AnnotatedString(cell.title) },
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Note(cell.details)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically

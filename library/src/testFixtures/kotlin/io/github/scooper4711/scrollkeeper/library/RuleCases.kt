@@ -12,6 +12,7 @@ import io.github.scooper4711.scrollkeeper.library.rules.ClassificationInput
 import io.github.scooper4711.scrollkeeper.library.rules.Classifier
 import io.github.scooper4711.scrollkeeper.library.rules.EntitlementGrouper
 import io.github.scooper4711.scrollkeeper.library.rules.LevelRangeParser
+import io.github.scooper4711.scrollkeeper.library.rules.SharedBeginnings
 import io.github.scooper4711.scrollkeeper.library.text.TitleNormalizer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -48,7 +49,8 @@ fun ruleCases(json: String): List<RuleCase> = Json.parseToJsonElement(json).json
 private object RuleAnswers {
     val byRule: Map<String, (JsonObject) -> JsonElement> = mapOf(
         "classify" to ::classify, "levelRange" to ::levelRange, "normalizeTitle" to ::normalizeTitle,
-        "group" to ::group, "dates" to ::date, "sortKey" to ::sortKey, "search" to ::search
+        "group" to ::group, "dates" to ::date, "sortKey" to ::sortKey, "search" to ::search,
+        "sharedBeginnings" to ::sharedBeginnings
     )
     val skipped = mapOf(
         "two stores: Paizo\u2019s names win (DriveThruRPG comes later on Android)" to
@@ -127,6 +129,18 @@ private object RuleAnswers {
             CatalogSnapshot(listOf(entitlement), mapOf(sku to metadata), mapOf(sku to input.texts("tags")))
         )
         return JsonPrimitive(LibraryQuery(searchText = input.text("search")).filter(titles, LibraryDownloads()).any())
+    }
+
+    /** Each title's two parts, in the order of the titles; null for one that stays whole. */
+    private fun sharedBeginnings(input: JsonObject): JsonElement {
+        val titles = input.texts("titles")
+        val beginnings = SharedBeginnings(titles)
+        return JsonArray(titles.map(beginnings::parts).map { parts ->
+            if (parts.beginning.isEmpty()) JsonNull else buildJsonObject {
+                put("beginning", JsonPrimitive(parts.beginning))
+                put("rest", JsonPrimitive(parts.rest))
+            }
+        })
     }
 
     private fun JsonObject.text(key: String): String = this[key]?.jsonPrimitive?.content.orEmpty()

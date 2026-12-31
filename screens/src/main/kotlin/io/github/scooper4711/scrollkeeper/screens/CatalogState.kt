@@ -23,7 +23,7 @@ sealed interface CatalogState {
             if (library.titles.isEmpty()) return Empty(EmptyNotice.withoutTitles(standing))
             val found = query.filter(library.titles, library.downloads)
             if (found.isEmpty()) return Empty(EmptyNotice.withoutResults(query))
-            val cells = found.map { TitleCell.of(it, library.downloads, library.source.covers) }
+            val cells = found.map { TitleCell.of(it, library) }
             return Titles(cells, Arrangement(query, library.source.sort))
         }
     }
