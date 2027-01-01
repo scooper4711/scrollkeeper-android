@@ -38,9 +38,9 @@ object Classifier {
             gameSystem = GameSystemRules.gameSystem(title, input.sku, metadata.brand),
             productLine = ProductLineRules.productLine(title, input.sku, metadata.categoryPath),
             formats = input.formats,
-            levelRange = LevelRangeParser.parseField(metadata.startingLevel)
-                ?: LevelRangeParser.parse(title)
+            levelRange = LevelRangeParser.parse(title)
                 ?: LevelRangeParser.parse(metadata.summary)
+                ?: LevelRangeParser.parseField(metadata.startingLevel)
         )
         return withSeries(classification, title, TitleNormalizer.plainPunctuation(metadata.name))
     }
