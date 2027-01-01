@@ -39,12 +39,30 @@ class ClassifierTest {
     }
 
     @Test
-    fun theStartingLevelComesBeforeTheTitleAndTheTitleBeforeTheSummary() {
-        val metadata = ProductMetadata(sku = "", summary = "for 1st-level characters")
+    fun theTitleComesBeforeTheSummaryAndTheSummaryBeforeTheStartingLevel() {
+        val metadata = ProductMetadata(sku = "", summary = "for 1st-level characters", startingLevel = "10-14")
         assertEquals(1..1, classify("Sample", metadata).levelRange)
         assertEquals(5..8, classify("Sample for Levels 5\u20138", metadata).levelRange)
-        assertEquals(10..14, classify("Sample for Levels 5-8", metadata.copy(startingLevel = "10-14")).levelRange)
-        val noLevels = metadata.copy(summary = "levels 30-40", startingLevel = "9-3")
-        assertEquals(null, classify("Sample", noLevels).levelRange)
+        val noLevels = metadata.copy(summary = "levels 30-40")
+        assertEquals(10..14, classify("Sample", noLevels).levelRange)
+        assertEquals(null, classify("Sample", noLevels.copy(startingLevel = "9-3")).levelRange)
+    }
+
+    @Test
+    fun aRangeCountsUnlessItIsAWholeCampaigns() {
+        val single = "Part one is for four not-too-tidy 1st-level characters."
+        val levels = mapOf(
+            "For 1st to 9th level characters. $single" to 1..9,
+            "For 1st to 10th level characters. $single" to 1..1,
+            "For 1st to 10th level characters." to 1..10,
+            "An adventure for 1st- to 20th-level characters." to 1..20,
+            "An adventure for 1st - 12th level characters." to 1..12,
+            "An adventure for 1 to 12 level characters." to 1..12,
+            "An adventure for 4 5th-level characters." to 5..5,
+            "For 1st to 12th level heroes and 3rd-level characters." to 1..12,
+            "For four characters, starting at 10th level and growing until they reach 20th level." to 10..20,
+            "A tower with 3 or 4 levels and a cave of 2 to 3 levels." to null
+        )
+        assertEquals(levels, levels.mapValues { (text, _) -> LevelRangeParser.parse(text) })
     }
 }
