@@ -22,6 +22,24 @@ class SharedBeginningsTest {
     }
 
     @Test
+    fun aScenarioNumberEndsTheBeginningWithoutANumberSign() {
+        val numbered = (1..4).map { "Atlas Guild 1-$it: Part" }
+        val rests = listOf("0-1: Sea", "10-00: City", "2B-1 - Feast", "4-P1: Market", "3-P: Tide", "0-0A: Sky", "2-3")
+        for (rest in rests) {
+            val title = "Atlas Guild $rest"
+            assertEquals(TitleParts("Atlas Guild", rest), SharedBeginnings(numbered + title).parts(title))
+        }
+    }
+
+    @Test
+    fun anotherNumberStaysInTheBeginning() {
+        for (number in listOf("2-Pack", "5-Room", "3-in-1", "2 - Two", "12", "3-d", "2b-1")) {
+            val titles = (1..5).map { "Atlas $number Maps: Part $it" }
+            assertEquals(TitleParts("Atlas $number Maps", "Part 1"), SharedBeginnings(titles).parts(titles[0]))
+        }
+    }
+
+    @Test
     fun aTitleWithoutTwoSidesOrFromElsewhereStaysWhole() {
         val beginnings = SharedBeginnings(maps + listOf("Atlas Flip-Mat: ", ": Quarry", "Atlas"))
         for (title in maps + listOf("Atlas Flip-Mat: ", ": Quarry", "Atlas", "Unknown: Title")) {

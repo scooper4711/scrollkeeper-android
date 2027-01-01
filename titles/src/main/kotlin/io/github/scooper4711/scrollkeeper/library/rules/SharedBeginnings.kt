@@ -28,8 +28,14 @@ class SharedBeginnings(titles: Collection<String>) {
         /** How many different titles have to share a beginning. */
         const val FEWEST_TITLES = 5
 
-        /** Up to the first colon before a space, or the first number such as "#163", whichever comes first. */
-        val place = TextPattern("""^([\s\S]*?)(?::(?=\s)|(?=\s#[0-9]))([\s\S]*)$""")
+        /**
+         * A scenario's number without the number sign, such as "4-P1". Its letters are capitals, also in a pattern that
+         * ignores case: "3-d Maps" is no scenario.
+         */
+        const val SCENARIO = """(?-i:[0-9]+[A-Z]?-(?:[0-9]+[A-Z]?|[A-Z][0-9]?)(?:[:\s]|$))"""
+
+        /** Up to the first colon before a space or the first number, "#163" or "4-P1", whichever comes first. */
+        val place = TextPattern("""^([\s\S]*?)(?::(?=\s)|(?=\s(?:#[0-9]|$SCENARIO)))([\s\S]*)$""")
         val spaces = TextPattern("""\s+""")
 
         /** Whole when there is nothing before or after the first place; the next one isn't tried. */
